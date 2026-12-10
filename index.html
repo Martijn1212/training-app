@@ -29,7 +29,24 @@ header h1{font-size:clamp(26px,6vw,36px)}
 .hr{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 12px}
 .hr b{font:800 30px/1 "Inter Tight";font-variant-numeric:tabular-nums;min-width:2.2em;text-align:right}
 .hr small{display:block;font-size:12px;color:#cfe9df}
-.zbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:12px;background:rgba(255,255,255,.12)}
+.zbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:6px;background:rgba(255,255,255,.12)}
+.hrs{position:sticky;top:0;z-index:12;background:var(--green);color:#fff;padding-top:8px;padding-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.hrs[hidden],.hr[hidden]{display:none}
+.wohead .hrsx{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15)}
+.hrsx .r1{display:flex;align-items:center;gap:10px}
+.hrsx .bpm{font:800 28px/1 "Inter Tight";font-variant-numeric:tabular-nums;min-width:2.9em;white-space:nowrap}
+.hrsx .zn{flex:1;font-weight:700;font-size:15px;line-height:1.2}
+.hrsx .zn small{display:block;font-weight:400;color:#cfe9df;font-size:12px;margin-top:2px}
+.hrsx .rec{font-size:12px;color:#cfe9df;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hrsx .rec i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coral);margin-right:5px;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+.zscale{position:relative;display:flex;gap:3px;height:10px;margin-top:8px}
+.zscale i{flex:1;border-radius:3px;opacity:.3}
+.zscale i.on{opacity:1}
+.zscale b{position:absolute;top:-3px;width:4px;height:16px;background:#fff;border-radius:2px;transform:translateX(-50%);transition:left .5s;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.ztime{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:#cfe9df;font-variant-numeric:tabular-nums}
+.ztime span.cur{color:#fff;font-weight:700}
+.ztime .zchip{width:9px;height:9px;margin-right:4px}
 .zbar i{display:block;height:100%}
 button{font:600 15px/1.1 Inter,sans-serif;border:0;border-radius:12px;padding:12px 14px;min-height:44px;cursor:pointer;color:inherit;background:var(--card)}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
@@ -143,10 +160,10 @@ details summary{cursor:pointer;color:var(--green2);font-size:14px;margin-top:6px
 <header class="pad"><div class="wrap">
   <div class="hrow">
     <div><h1 id="hTitle">Today</h1><div class="sub" id="hSub"></div><div class="sub" id="saveState" style="font-size:12px">Loading your log…</div></div>
-    <div class="hr"><div><small>Heart rate</small><b id="bpm">--</b></div><div><small id="zoneLbl">not connected</small><button class="btn-hr sm" id="hrBtn" type="button">Connect Wahoo</button></div></div>
+    <div class="hr" id="hrBox"><div><small>Heart rate</small><b id="bpm">--</b></div><div><small id="zoneLbl">not connected</small><button class="btn-hr sm" id="hrBtn" type="button">Connect Wahoo</button></div></div>
   </div>
-  <div class="zbar" id="zbar"></div>
 </div></header>
+<div class="hrs pad" id="hrDock" hidden><div class="wrap hrsx"></div></div>
 <main class="pad"><div class="wrap" id="view"></div></main>
 <div id="wo" hidden></div>
 <div class="timer" id="timer" hidden><div><span class="tl"><small id="tLab">Rest</small><b id="tLeft">1:30</b></span><button type="button" id="tPause">Pause</button><button type="button" id="tAdd">+15 s</button><button type="button" class="stop" id="tStop">Stop</button></div></div>
@@ -171,7 +188,7 @@ const fmtD=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short
 const mondayOf=s=>addDays(s,-((dow(s)+6)%7));
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 const r1=x=>Math.round(x*10)/10;
-const IMG={"sq": "Barbell_Squat", "sq~alt": "Hack_Squat", "rdl": "Romanian_Deadlift", "rdl~alt": "Stiff-Legged_Dumbbell_Deadlift", "bss": "Split_Squat_with_Dumbbells", "bss~alt": "Bodyweight_Walking_Lunge", "lcurl": "Seated_Leg_Curl", "lcurl~alt": "Ball_Leg_Curl", "calf": "Standing_Calf_Raises", "calf~alt": "Calf_Press_On_The_Leg_Press_Machine", "dl": "Trap_Bar_Deadlift", "dl~alt": "Stiff-Legged_Dumbbell_Deadlift", "lp": "Leg_Press", "lp~alt": "Goblet_Squat", "ht": "Barbell_Hip_Thrust", "ht~alt": "Pull_Through", "step": "Dumbbell_Step_Ups", "step~alt": "Dumbbell_Rear_Lunge", "lext": "Leg_Extensions", "lext~alt": "Goblet_Squat", "pd": "V-Bar_Pulldown", "pd~alt": "Band_Assisted_Pull-Up", "dbp": "Dumbbell_Bench_Press_with_Neutral_Grip", "dbp~alt": "Leverage_Chest_Press", "crow": "Seated_Cable_Rows", "crow~alt": "Leverage_High_Row", "lmp~alt": "Dumbbell_Shoulder_Press", "fp": "Face_Pull", "fp~alt": "Band_Pull_Apart", "hc": "Hammer_Curls", "hc~alt": "Cable_Hammer_Curls_-_Rope_Attachment", "pdn": "Triceps_Pushdown_-_Rope_Attachment", "pdn~alt": "Triceps_Pushdown", "dbrow": "One-Arm_Dumbbell_Row", "dbrow~alt": "Leverage_High_Row", "idb": "Incline_Dumbbell_Press", "idb~alt": "Leverage_Incline_Chest_Press", "apu": "Band_Assisted_Pull-Up", "apu~alt": "Wide-Grip_Lat_Pulldown", "fly": "Cable_Crossover", "fly~alt": "Butterfly", "lat": "Side_Lateral_Raise", "lat~alt": "Cable_Seated_Lateral_Raise", "rd": "Reverse_Machine_Flyes", "rd~alt": "Reverse_Flyes", "carry": "Farmers_Walk", "carry~alt": "Farmers_Walk", "Easy erg or bike": "Rowing_Stationary", "Easy rowing": "Rowing_Stationary", "Cat-cow": "Cat_Stretch", "Cat-cow + thoracic rotations": "Cat_Stretch", "World's greatest stretch": "Worlds_Greatest_Stretch", "Glute bridge": "Butt_Lift_Bridge", "Bodyweight squat": "Bodyweight_Squat", "Band pull-apart": "Band_Pull_Apart", "Elbow prep: wrist curls": "Seated_Dumbbell_Palms-Up_Wrist_Curl", "Dead bug": "Dead_Bug", "Side plank": "Side_Bridge", "Pallof press": "Pallof_Press", "Cable crunch or ab wheel": "Cable_Crunch", "Hanging knee raise": "Hanging_Leg_Raise", "Couch stretch": "Kneeling_Hip_Flexor", "Hamstring stretch": "Hamstring_Stretch", "Child's pose + box breathing": "Childs_Pose", "Doorway chest stretch": "Behind_Head_Chest_Stretch"};
+const IMG={"sq": "Barbell_Squat", "sq~alt": "Hack_Squat", "rdl": "Romanian_Deadlift", "rdl~alt": "Stiff-Legged_Dumbbell_Deadlift", "bss": "Split_Squat_with_Dumbbells", "bss~alt": "Bodyweight_Walking_Lunge", "lcurl": "Seated_Leg_Curl", "Easy spin": "Bicycling_Stationary", "Easy spin or walk": "Bicycling_Stationary", "3 × 30 s fast cadence": "Bicycling_Stationary", "Brisk walk": "Walking_Treadmill", "3 × 20 firmer strokes": "Rowing_Stationary", "Scap push-up": "Pushups", "Lat stretch": "One_Arm_Against_Wall", "Figure-4 stretch": "IT_Band_and_Glute_Stretch", "Forearm stretches": "Kneeling_Forearm_Stretch", "Hamstring, hip flexor, calf and lat stretches": "Kneeling_Hip_Flexor", "Leg swings": "Front_Leg_Raises", "Leg swings + ankle circles": "Front_Leg_Raises", "lcurl~alt": "Ball_Leg_Curl", "calf": "Standing_Calf_Raises", "calf~alt": "Calf_Press_On_The_Leg_Press_Machine", "dl": "Trap_Bar_Deadlift", "dl~alt": "Stiff-Legged_Dumbbell_Deadlift", "lp": "Leg_Press", "lp~alt": "Goblet_Squat", "ht": "Barbell_Hip_Thrust", "ht~alt": "Pull_Through", "step": "Dumbbell_Step_Ups", "step~alt": "Dumbbell_Rear_Lunge", "lext": "Leg_Extensions", "lext~alt": "Goblet_Squat", "pd": "V-Bar_Pulldown", "pd~alt": "Band_Assisted_Pull-Up", "dbp": "Dumbbell_Bench_Press_with_Neutral_Grip", "dbp~alt": "Leverage_Chest_Press", "crow": "Seated_Cable_Rows", "crow~alt": "Leverage_High_Row", "lmp~alt": "Dumbbell_Shoulder_Press", "fp": "Face_Pull", "fp~alt": "Band_Pull_Apart", "hc": "Hammer_Curls", "hc~alt": "Cable_Hammer_Curls_-_Rope_Attachment", "pdn": "Triceps_Pushdown_-_Rope_Attachment", "pdn~alt": "Triceps_Pushdown", "dbrow": "One-Arm_Dumbbell_Row", "dbrow~alt": "Leverage_High_Row", "idb": "Incline_Dumbbell_Press", "idb~alt": "Leverage_Incline_Chest_Press", "apu": "Band_Assisted_Pull-Up", "apu~alt": "Wide-Grip_Lat_Pulldown", "fly": "Cable_Crossover", "fly~alt": "Butterfly", "lat": "Side_Lateral_Raise", "lat~alt": "Cable_Seated_Lateral_Raise", "rd": "Reverse_Machine_Flyes", "rd~alt": "Reverse_Flyes", "carry": "Farmers_Walk", "carry~alt": "Farmers_Walk", "Easy erg or bike": "Rowing_Stationary", "Easy rowing": "Rowing_Stationary", "Cat-cow": "Cat_Stretch", "Cat-cow + thoracic rotations": "Cat_Stretch", "World's greatest stretch": "Worlds_Greatest_Stretch", "Glute bridge": "Butt_Lift_Bridge", "Bodyweight squat": "Bodyweight_Squat", "Band pull-apart": "Band_Pull_Apart", "Elbow prep: wrist curls": "Seated_Dumbbell_Palms-Up_Wrist_Curl", "Dead bug": "Dead_Bug", "Side plank": "Side_Bridge", "Pallof press": "Pallof_Press", "Cable crunch or ab wheel": "Cable_Crunch", "Hanging knee raise": "Hanging_Leg_Raise", "Couch stretch": "Kneeling_Hip_Flexor", "Hamstring stretch": "Hamstring_Stretch", "Child's pose + box breathing": "Childs_Pose", "Doorway chest stretch": "Behind_Head_Chest_Stretch"};
 const pic=(k,alt)=>{const f=IMG[k];return f?`<div class="pics" role="img" aria-label="${esc(alt)}: start and end position"><img src="img/${f}/0.jpg" alt=""><img src="img/${f}/1.jpg" alt=""><span>Start ↔ end</span></div>`:''};
 const LS=(k,v)=>{try{if(v===undefined){const r=localStorage.getItem(k);return r?JSON.parse(r):null}if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const GYM=['A','B','C','D'];
@@ -303,24 +320,42 @@ function rerender(){if(pendW&&S.logs[pendW.id]&&!W){W=pendW;pendW=null;renderWO(
 /* ================= HEART RATE ================= */
 const HR={on:false,zsec:[0,0,0,0,0],sum:0,n:0,max:0,last:0,tr:[],lt:0,wid:null};
 const hrLive=()=>HR.wid&&S.logs[HR.wid]&&S.logs[HR.wid].status==='active';
-function hrReset(wid){Object.assign(HR,{zsec:[0,0,0,0,0],sum:0,n:0,max:0,tr:[],lt:0,wid,last:0});LS('trk-hr',null);drawZbar()}
+function hrReset(wid){Object.assign(HR,{zsec:[0,0,0,0,0],sum:0,n:0,max:0,tr:[],lt:0,wid,last:0});LS('trk-hr',wid?{wid,zsec:HR.zsec,sum:0,n:0,max:0,tr:[]}:null);drawZbar()}
 const hrMax=()=>+P().hrmax||Math.round(208-0.7*(+P().age||24));
 function zones(){const mx=hrMax(),r=+P().rhr||62;return [.5,.6,.7,.8,.9,1].map(p=>Math.round(r+(mx-r)*p))}
 function zoneOf(b){const z=zones();for(let i=4;i>=0;i--)if(b>=z[i])return i;return -1}
 const ZC=['var(--z1)','var(--z2)','var(--z3)','var(--z4)','var(--z5)'];
 const ZN=['Zone 1 · recovery','Zone 2 · steady','Zone 3 · tempo','Zone 4 · threshold','Zone 5 · max'];
-function onHR(b){const t=Date.now(),z=zoneOf(b);HR.now=b;
+function onHR(b){const t=Date.now(),z=zoneOf(b);HR.now=b;HR.t=t;
+ {const w=hrTarget();if(w&&HR.wid!==w)hrReset(w)}
  if(hrLive()){if(HR.last&&z>=0)HR.zsec[z]+=Math.min(5,(t-HR.last)/1000);HR.last=t;HR.sum+=b;HR.n++;HR.max=Math.max(HR.max,b);if(t-HR.lt>=10000){HR.lt=t;HR.tr.push(b)}
   if(t-(HR.sv||0)>5000){HR.sv=t;LS('trk-hr',{wid:HR.wid,zsec:HR.zsec,sum:HR.sum,n:HR.n,max:HR.max,tr:HR.tr})}}
- const wh=document.getElementById('woHR');if(wh){wh.textContent='♥ '+b;wh.style.color=z>=0?ZC[z]:''}
- $('#bpm').textContent=b;$('#zoneLbl').textContent=z>=0?ZN[z]:'below Zone 1';$('#bpm').style.color=z>=0?ZC[z]:'#fff';
+  $('#bpm').textContent=b;$('#zoneLbl').textContent=z>=0?ZN[z]:'below Zone 1';$('#bpm').style.color=z>=0?ZC[z]:'#fff';
  const lv=document.getElementById('liveHR');if(lv){lv.textContent=b;lv.style.color=z>=0?ZC[z]:''}drawZbar()}
-function drawZbar(){const tot=HR.zsec.reduce((a,b)=>a+b,0)||1;$('#zbar').innerHTML=HR.zsec.map((s,i)=>`<i style="width:${s/tot*100}%;background:${ZC[i]}"></i>`).join('')}
+/* the workout HR should be logged to: the open workout if it is active, else today's active workout */
+function hrTarget(){if(W&&W.id!=='__preview'&&S.logs[W.id]&&S.logs[W.id].status==='active')return W.id;
+ if(HR.wid&&S.logs[HR.wid]&&S.logs[HR.wid].status==='active')return HR.wid;
+ const l=Object.values(S.logs).find(x=>x.status==='active'&&x.date===today()&&x.id!=='__preview');return l?l.id:null}
+/* one strip with live HR, current zone, position on the zone scale and time per zone; shown on every screen */
+function hrStrip(){const z=zones(),sig=HR.on&&HR.t&&Date.now()-HR.t<8000,b=sig?HR.now:0,zi=b?zoneOf(b):-2,rec=!!(sig&&hrLive()),tot=HR.zsec.reduce((a,c)=>a+c,0);
+ const st=$('#zoneLbl').textContent;let name,sub;
+ if(!HR.on){name=/connecting/.test(st)?st[0].toUpperCase()+st.slice(1):'Strap not connected';sub=/connecting/.test(st)?'Hold on, finding your strap':'Tap Connect to see heart rate and zones'}
+ else if(!sig){name='No signal';sub='Wet the strap contacts and tighten the strap'}
+ else if(zi===-1){name='Below Zone 1';sub=`Zone 1 starts at ${z[0]} bpm`}
+ else{name=ZN[zi];sub=zi<4?`${z[zi]}–${z[zi+1]} bpm · Zone ${zi+2} from ${z[zi+1]}`:`${z[4]}+ bpm`}
+ const pos=b?Math.max(0,Math.min(100,(b-z[0])/(z[5]-z[0])*100)):null;
+ return `<div class="r1"><div class="bpm" style="color:${zi>=0?ZC[zi]:'#fff'}">♥ ${b||'--'}</div><div class="zn">${esc(name)}<small>${esc(sub)}</small></div>${HR.on?(rec?`<div class="rec"><i></i>${mmss(Math.floor(tot))}</div>`:hrTarget()?'':'<div class="rec">not recording</div>'):`<button type="button" class="btn-hr sm" data-hrconnect="1">Connect</button>`}</div>
+ <div class="zscale" aria-hidden="true">${ZC.map((c,i)=>`<i class="${i===zi?'on':''}" style="background:${c}"></i>`).join('')}${pos!==null?`<b style="left:${pos}%"></b>`:''}</div>
+ ${tot>=1?`<div class="zbar">${HR.zsec.map((s,i)=>`<i style="width:${s/tot*100}%;background:${ZC[i]}"></i>`).join('')}</div><div class="ztime">${HR.zsec.map((s,i)=>s>=1?`<span class="${i===zi?'cur':''}"><span class="zchip" style="background:${ZC[i]}"></span>Z${i+1} ${mmss(Math.floor(s))}</span>`:'').join('')}</div>`:''}`}
+function drawZbar(){const h=hrStrip();document.querySelectorAll('.hrsx').forEach(e=>{e.innerHTML=h});
+ const show=HR.on||/connecting/.test($('#zoneLbl').textContent)||!!hrTarget();$('#hrDock').hidden=!show;$('#hrBox').hidden=show}
+document.addEventListener('click',e=>{if(e.target.closest('[data-hrconnect]'))connectHR()});
+setInterval(()=>{if(!document.hidden)drawZbar()},3000);
 let toastT=null;
 function toast(msg,help){$('#toastMsg').textContent=msg;$('#toastHelp').hidden=!help||!!W;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true},12000)}
 $('#toastX').addEventListener('click',()=>{$('#toast').hidden=true});
 $('#toastHelp').addEventListener('click',()=>{$('#toast').hidden=true;ui.tab='guide';render();setTimeout(()=>document.getElementById('hrhelp')?.scrollIntoView(),50)});
-function hrHelp(msg){$('#zoneLbl').textContent='not connected';toast(msg,1)}
+function hrHelp(msg){$('#zoneLbl').textContent='not connected';drawZbar();toast(msg,1)}
 function hrSupport(){
  if(!window.isSecureContext)return 'This page is not running securely, so Bluetooth is off.';
  if(!navigator.bluetooth){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);return ios?'iPhone and iPad browsers (Safari, Chrome and the Claude app) have no Bluetooth for web pages. Use the free Bluefy browser, or type your average and max HR at the end of the workout.':'This browser has no Web Bluetooth. Use Chrome or Edge on Android, Windows or Mac.'}
@@ -331,10 +366,10 @@ let hrDev=null,hrTry=0;
 async function hrAttach(dev){hrDev=dev;
  const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService('heart_rate'),ch=await svc.getCharacteristic('heart_rate_measurement');
  await ch.startNotifications();ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);onHR(f&1?v.getUint16(1,true):v.getUint8(1))});
- HR.on=true;hrTry=0;$('#hrBtn').textContent='Connected';$('#zoneLbl').textContent=(dev.name||'Strap')+' connected'}
+ HR.on=true;HR.t=Date.now();hrTry=0;document.querySelectorAll('.hrnag').forEach(e=>e.remove());$('#hrBtn').textContent='Connected';$('#zoneLbl').textContent=(dev.name||'Strap')+' connected';drawZbar()}
 function hrLost(){HR.on=false;$('#hrBtn').textContent='Reconnect';
- if(!hrDev||hrTry>=6){$('#zoneLbl').textContent='disconnected';return}
- $('#zoneLbl').textContent='reconnecting…';hrTry++;setTimeout(()=>{if(!HR.on)hrAttach(hrDev).catch(hrLost)},Math.min(15000,1000*2**hrTry))}
+ if(!hrDev||hrTry>=6){$('#zoneLbl').textContent='disconnected';drawZbar();return}
+ $('#zoneLbl').textContent='reconnecting…';drawZbar();hrTry++;setTimeout(()=>{if(!HR.on)hrAttach(hrDev).catch(hrLost)},Math.min(15000,1000*2**hrTry))}
 async function connectHR(){
  const why=hrSupport();if(why){hrHelp(why);return}
  if(HR.on)return;
@@ -457,7 +492,7 @@ function slides(l){const c=ctx(l),s=[{k:'ready'}];
 function cardioText(l){const m=l.mode||'erg',M=MODES[m],ph=P().phase||0;if(l.tpl==='LONG')return `${P().cardio[m]||M.def} min steady in Zone 2. ${M.detail[0].toUpperCase()+M.detail.slice(1)}.`;return M.tempo[ph]}
 function seg(name,val,opts){return `<div class="seg">${opts.map((o,i)=>`<button type="button" data-ready="${name}" data-v="${i+1}" aria-pressed="${val===i+1}">${o}</button>`).join('')}</div>`}
 function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
- if(sl.k==='ready'){let h=`<div class="kick">${esc(fmtD(l.date))}</div><h2>${esc(T.name)}</h2>`;
+ if(sl.k==='ready'){let h=`<div class="kick">${esc(fmtD(l.date))}</div><h2>${esc(T.name)}</h2>${HR.on?'':`<div class="note hrnag"><b>♥ Heart-rate strap not connected.</b> Wet the contacts, put the strap on, then connect so this workout's heart rate and zones get logged.<div style="margin-top:8px"><button type="button" class="btn-hr sm" data-hrconnect="1">Connect Wahoo</button></div></div>`}`;
   if(!isGym(l.tpl))h+=`<p class="muted" style="margin-top:12px">Choose today's cardio</p><div class="chips">${Object.keys(MODES).map(m=>`<button type="button" class="chip" data-mode="${m}" aria-pressed="${(l.mode||'erg')===m}">${MODES[m].n}</button>`).join('')}</div><div class="card"><b>${esc(cardioText(l))}</b></div>`;
   h+=`<div class="sec"><h2 style="font-size:20px">How do you feel?</h2>
   <p class="muted">Sleep last night</p>${seg('sleep',l.ready.sleep,['Poor','OK','Good'])}
@@ -481,7 +516,7 @@ function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
   ${Array.from({length:n},(_,i)=>{const s=cur[i]||{},pv=prev[i]||prev[prev.length-1]||{};return `<span class="${i===ix?'cur':''}">${i+1}</span><input inputmode="decimal" aria-label="kg set ${i+1}" data-set="${id}" data-i="${i}" data-f="kg" value="${esc(s.kg??'')}" placeholder="${esc(r.kg??pv.kg??'')}"><input inputmode="numeric" aria-label="reps set ${i+1}" data-set="${id}" data-i="${i}" data-f="r" value="${esc(s.r??'')}" placeholder="${esc(pv.r?'last '+pv.r:r.rr)}"><button type="button" class="tick" data-tick="${id}" data-i="${i}" aria-pressed="${!!s.ok}" aria-label="Set ${i+1} done">✓</button>`}).join('')}</div>
   <p class="muted" style="margin-top:10px">${esc(e.cue)}${e.t==='push'?' Elbow-friendly: smooth reps, 2–3 left in the tank.':''}</p>
   <div class="row" style="margin-top:6px"><a class="vid" href="${yt(sw?e.alt+' form':e.q)}" target="_blank" rel="noopener">Watch how</a><button type="button" class="ghost sm" data-swap="${id}" style="flex:0 0 auto;margin-top:10px">${sw?'Back to '+esc(e.n):'Machine busy? Swap'}</button></div>
-  <label class="f" style="margin-top:14px">Your notes on this exercise<textarea data-exnote="${id}" placeholder="Seat height, grip, how it felt…">${esc((l.meta[id]||{}).note??'')}</textarea></label>${exNotes(id,l)}`}
+  <label class="f" style="margin-top:14px">Your notes on this machine / exercise <span class="muted">(shown again next time)</span><textarea data-exnote="${id}" placeholder="Seat height, grip, how it felt…">${esc((l.meta[id]||{}).note??'')}</textarea></label>${exNotes(id,l)}`}
  if(sl.k==='fin'){const z=zones();return `<div class="kick">Finisher</div><h2>${esc(T.fin[c.phase])}</h2><p class="muted" style="margin-top:10px">Zone 2 is ${z[1]}–${z[2]} bpm, Zone 4 is ${z[3]}–${z[4]}. Skip it on a light day if you're out of time.</p>${planBtn(l)}<div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>`}
  if(sl.k==='cardio'){const z=zones(),M=MODES[l.mode||'erg'],cg=l.cardio||{};
   return `<div class="kick">${M.n} · main piece</div><h2>${esc(cardioText(l))}</h2><p class="muted" style="margin-top:10px">Let heart rate set the pace: Zone 2 is ${z[1]}–${z[2]} bpm, Zone 3 is ${z[2]}–${z[3]}.</p>${planBtn(l)}
@@ -502,7 +537,7 @@ function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
 function renderWO(){const wo=$('#wo');saveSess();if(!W){wo.hidden=true;document.body.style.overflow='';unwake();return}
  const l=S.logs[W.id];if(!l){W=null;renderWO();return}const ss=slides(l);W.i=Math.max(0,Math.min(W.i,ss.length-1));const sl=ss[W.i],last=W.i===ss.length-1;
  let nextLbl='Next';if(sl.k==='item')nextLbl='Done, next';if(sl.k==='ready')nextLbl="Let's go";if(last)nextLbl=l.status==='done'?'Back to today':'Finish session';
- wo.innerHTML=`<div class="wohead pad"><div class="wrap"><div class="row"><button type="button" data-wo="close" aria-label="Close workout">Close</button><div style="flex:1;font-weight:600">${esc(TPL[l.tpl].name)}</div><div id="woHR" style="flex:0 0 auto;font-weight:700;font-variant-numeric:tabular-nums">${HR.on&&HR.now?'♥ '+HR.now:''}</div><div style="flex:0 0 auto;font-variant-numeric:tabular-nums">${W.i+1}/${ss.length}</div></div><div class="prog"><i style="width:${(W.i+1)/ss.length*100}%"></i></div></div></div>
+ wo.innerHTML=`<div class="wohead pad"><div class="wrap"><div class="row"><button type="button" data-wo="close" aria-label="Close workout">Close</button><div style="flex:1;font-weight:600">${esc(TPL[l.tpl].name)}</div><div style="flex:0 0 auto;font-variant-numeric:tabular-nums">${W.i+1}/${ss.length}</div></div><div class="prog"><i style="width:${(W.i+1)/ss.length*100}%"></i></div><div class="hrsx">${hrStrip()}</div></div></div>
  <div class="pad"><div class="wrap slide" id="slide">${vSlide(l,sl)}</div></div>
  <div class="wofoot pad"><div class="row"><button type="button" class="ghost" data-wo="prev" ${W.i?'':'disabled'}>Back</button><button type="button" class="pri" data-wo="next">${nextLbl}</button></div></div>`;
  wo.hidden=false;document.body.style.overflow='hidden';wake();drawHR()}
@@ -511,7 +546,7 @@ const wo=$('#wo');
 wo.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!W)return;const l=S.logs[W.id],ss=slides(l),sl=ss[W.i],sv=()=>mark('log:'+l.id);
  if(t.dataset.wo==='close'){if(W.id==='__preview')delete S.logs.__preview;W=null;renderWO();render();return}
  if(t.dataset.wo==='prev'){W.i--;renderWO();wo.scrollTop=0;return}
- if(t.dataset.wo==='next'){if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}
+ if(t.dataset.wo==='next'){if(sl.k==='ready'&&!HR.on&&l.id!=='__preview'&&!hrSupport())toast('Heads up: your heart-rate strap is not connected, so this workout logs no heart rate. Tap Connect in the green bar at the top.');if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}
   if(W.i===ss.length-1){if(l.status==='done'){if(W.id==='__preview')delete S.logs.__preview;W=null;renderWO();render();return}finish(l);renderWO();wo.scrollTop=0;return}
   W.i++;renderWO();wo.scrollTop=0;return}
  if(t.dataset.ready){l.ready[t.dataset.ready]=+t.dataset.v;sv();renderWO();return}
