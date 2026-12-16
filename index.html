@@ -149,6 +149,9 @@ nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--gr
 .hst{border-bottom:1px solid var(--line);padding:10px 0}.hst:last-child{border-bottom:0}
 .hst .sets2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .hst .sets2 span{background:var(--card);border-radius:8px;padding:4px 8px;font-size:14px;font-variant-numeric:tabular-nums}
+#hrAlert{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:41;max-width:520px;margin:0 auto;background:#c62828;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:hrpulse 1.2s ease-in-out 3}
+#hrAlert b{display:block;font-size:1.05rem}#hrAlert small{display:block;opacity:.9;margin:2px 0 8px}#hrAlert button{background:#fff;color:#c62828;border:0}
+@keyframes hrpulse{50%{transform:scale(1.03)}}
 #toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:40;max-width:520px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 #toast p{margin:0 0 8px;font-size:15px}
 #toast button{background:rgba(127,127,127,.3);color:inherit;flex:0 0 auto}
@@ -188,6 +191,7 @@ details summary{cursor:pointer;color:var(--green2);font-size:14px;margin-top:6px
 <div id="wo" hidden></div>
 <div id="sheet" hidden role="dialog" aria-modal="true"></div>
 <div class="timer" id="timer" hidden><div><span class="tl"><small id="tLab">Rest</small><b id="tLeft">1:30</b></span><button type="button" id="tPause">Pause</button><button type="button" id="tAdd">+15 s</button><button type="button" class="stop" id="tStop">Stop</button></div></div>
+<div id="hrAlert" role="alert" hidden><div><b id="hrAlT">Strap disconnected</b><small id="hrAlS"></small></div><div class="row"><button type="button" class="sm" id="hrAlR">Reconnect now</button><button type="button" class="sm" id="hrAlX">Hide</button></div></div>
 <div id="toast" role="status" hidden><p id="toastMsg"></p><div class="row"><button type="button" class="sm" id="toastHelp">How to connect</button><button type="button" class="sm" id="toastX">OK</button></div></div>
 <nav aria-label="Sections">
   <button type="button" data-tab="today" aria-current="page">Today</button>
@@ -373,18 +377,18 @@ const busyTyping=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagNam
 function rerender(){if(pendW&&S.logs[pendW.id]&&!W){W=pendW;pendW=null;renderWO();return}if(!busyTyping()){if(W)renderWO();else render()}}
 
 /* ================= HEART RATE ================= */
-const HR={on:false,zsec:[0,0,0,0,0],sum:0,n:0,max:0,last:0,tr:[],lt:0,wid:null};
+const HR={on:false,zsec:[0,0,0,0,0],z0:0,sum:0,n:0,max:0,last:0,tr:[],lt:0,wid:null};
 const hrLive=()=>HR.wid&&S.logs[HR.wid]&&S.logs[HR.wid].status==='active';
-function hrReset(wid){Object.assign(HR,{zsec:[0,0,0,0,0],sum:0,n:0,max:0,tr:[],lt:0,wid,last:0});LS('trk-hr',wid?{wid,zsec:HR.zsec,sum:0,n:0,max:0,tr:[]}:null);drawZbar()}
+function hrReset(wid){Object.assign(HR,{zsec:[0,0,0,0,0],z0:0,sum:0,n:0,max:0,tr:[],lt:0,wid,last:0});LS('trk-hr',wid?{wid,zsec:HR.zsec,z0:0,sum:0,n:0,max:0,tr:[]}:null);drawZbar()}
 const hrMax=()=>+P().hrmax||Math.round(208-0.7*(+P().age||24));
 function zones(){const mx=hrMax(),r=+P().rhr||62;return [.5,.6,.7,.8,.9,1].map(p=>Math.round(r+(mx-r)*p))}
 function zoneOf(b){const z=zones();for(let i=4;i>=0;i--)if(b>=z[i])return i;return -1}
-const ZC=['var(--z1)','var(--z2)','var(--z3)','var(--z4)','var(--z5)'];
+const Z0C='#6f7d79';const ZC=['var(--z1)','var(--z2)','var(--z3)','var(--z4)','var(--z5)'];
 const ZN=['Zone 1 · recovery','Zone 2 · steady','Zone 3 · tempo','Zone 4 · threshold','Zone 5 · max'];
-function onHR(b){const t=Date.now(),z=zoneOf(b);HR.now=b;HR.t=t;
+function onHR(b){const t=Date.now(),z=zoneOf(b);HR.now=b;HR.t=t;if(hrAl.on)hrBack();
  {const w=hrTarget();if(w&&HR.wid!==w)hrReset(w)}
- if(hrLive()){if(HR.last&&z>=0)HR.zsec[z]+=Math.min(5,(t-HR.last)/1000);HR.last=t;HR.sum+=b;HR.n++;HR.max=Math.max(HR.max,b);if(t-HR.lt>=10000){HR.lt=t;HR.tr.push(b)}
-  if(t-(HR.sv||0)>5000){HR.sv=t;LS('trk-hr',{wid:HR.wid,zsec:HR.zsec,sum:HR.sum,n:HR.n,max:HR.max,tr:HR.tr})}}
+ if(hrLive()){if(HR.last){const d=Math.min(5,(t-HR.last)/1000);if(z>=0)HR.zsec[z]+=d;else HR.z0+=d}HR.last=t;HR.sum+=b;HR.n++;HR.max=Math.max(HR.max,b);if(t-HR.lt>=10000){HR.lt=t;HR.tr.push(b)}
+  if(t-(HR.sv||0)>5000){HR.sv=t;LS('trk-hr',{wid:HR.wid,zsec:HR.zsec,z0:HR.z0,sum:HR.sum,n:HR.n,max:HR.max,tr:HR.tr})}}
   $('#bpm').textContent=b;$('#zoneLbl').textContent=z>=0?ZN[z]:'below Zone 1';$('#bpm').style.color=z>=0?ZC[z]:'#fff';
  const lv=document.getElementById('liveHR');if(lv){lv.textContent=b;lv.style.color=z>=0?ZC[z]:''}drawZbar()}
 /* the workout HR should be logged to: the open workout if it is active, else today's active workout */
@@ -392,16 +396,16 @@ function hrTarget(){if(W&&W.id!=='__preview'&&S.logs[W.id]&&S.logs[W.id].status=
  if(HR.wid&&S.logs[HR.wid]&&S.logs[HR.wid].status==='active')return HR.wid;
  const l=Object.values(S.logs).find(x=>x.status==='active'&&x.date===today()&&x.id!=='__preview');return l?l.id:null}
 /* one strip with live HR, current zone, position on the zone scale and time per zone; shown on every screen */
-function hrStrip(){const z=zones(),sig=HR.on&&HR.t&&Date.now()-HR.t<8000,b=sig?HR.now:0,zi=b?zoneOf(b):-2,rec=!!(sig&&hrLive()),tot=HR.zsec.reduce((a,c)=>a+c,0);
+function hrStrip(){const z=zones(),sig=HR.on&&HR.t&&Date.now()-HR.t<8000,b=sig?HR.now:0,zi=b?zoneOf(b):-2,rec=!!(sig&&hrLive()),tot=HR.zsec.reduce((a,c)=>a+c,HR.z0||0);
  const st=$('#zoneLbl').textContent;let name,sub;
  if(!HR.on){name=/connecting/.test(st)?st[0].toUpperCase()+st.slice(1):'Strap not connected';sub=/connecting/.test(st)?'Hold on, finding your strap':'Tap Connect to see heart rate and zones'}
  else if(!sig){name='No signal';sub='Wet the strap contacts and tighten the strap'}
- else if(zi===-1){name='Below Zone 1';sub=`Zone 1 starts at ${z[0]} bpm`}
+ else if(zi===-1){name='Zone 0 · below Zone 1';sub=`Zone 1 starts at ${z[0]} bpm`}
  else{name=ZN[zi];sub=zi<4?`${z[zi]}–${z[zi+1]} bpm · Zone ${zi+2} from ${z[zi+1]}`:`${z[4]}+ bpm`}
  const pos=b?Math.max(0,Math.min(100,(b-z[0])/(z[5]-z[0])*100)):null;
  return `<div class="r1"><div class="bpm" style="color:${zi>=0?ZC[zi]:'#fff'}">♥ ${b||'--'}</div><div class="zn">${esc(name)}<small>${esc(sub)}</small></div>${HR.on?(rec?`<div class="rec"><i></i>${mmss(Math.floor(tot))}</div>`:hrTarget()?'':'<div class="rec">not recording</div>'):`<button type="button" class="btn-hr sm" data-hrconnect="1">Connect</button>`}</div>
  <div class="zscale" aria-hidden="true">${ZC.map((c,i)=>`<i class="${i===zi?'on':''}" style="background:${c}"></i>`).join('')}${pos!==null?`<b style="left:${pos}%"></b>`:''}</div>
- ${tot>=1?`<div class="zbar">${HR.zsec.map((s,i)=>`<i style="width:${s/tot*100}%;background:${ZC[i]}"></i>`).join('')}</div><div class="ztime">${HR.zsec.map((s,i)=>s>=1?`<span class="${i===zi?'cur':''}"><span class="zchip" style="background:${ZC[i]}"></span>Z${i+1} ${mmss(Math.floor(s))}</span>`:'').join('')}</div>`:''}`}
+ ${tot>=1?`<div class="zbar">${HR.z0?`<i style="width:${HR.z0/tot*100}%;background:${Z0C}"></i>`:''}${HR.zsec.map((s,i)=>`<i style="width:${s/tot*100}%;background:${ZC[i]}"></i>`).join('')}</div><div class="ztime">${HR.z0>=1?`<span class="${zi===-1?'cur':''}"><span class="zchip" style="background:${Z0C}"></span>Z0 ${mmss(Math.floor(HR.z0))}</span>`:''}${HR.zsec.map((s,i)=>s>=1?`<span class="${i===zi?'cur':''}"><span class="zchip" style="background:${ZC[i]}"></span>Z${i+1} ${mmss(Math.floor(s))}</span>`:'').join('')}</div>`:''}`}
 function drawZbar(){const h=hrStrip();document.querySelectorAll('.hrsx').forEach(e=>{e.innerHTML=h});
  const show=HR.on||/connecting/.test($('#zoneLbl').textContent)||!!hrTarget();$('#hrDock').hidden=!show;$('#hrBox').hidden=show}
 document.addEventListener('click',e=>{if(e.target.closest('[data-hrconnect]'))connectHR()});
@@ -417,22 +421,56 @@ function hrSupport(){
  const fp=document.permissionsPolicy||document.featurePolicy;
  try{if(fp&&fp.allowsFeature&&!fp.allowsFeature('bluetooth'))return 'The Claude viewer this app runs in does not allow Bluetooth for pages. Pair the strap with your erg or the Wahoo app and type average and max HR on the wrap-up screen.'}catch(e){}
  return ''}
-let hrDev=null,hrTry=0;
-async function hrAttach(dev){hrDev=dev;
+let hrDev=null,hrTry=0,hrCh=null,hrRetryT=null;
+/* one value handler and one disconnect listener per strap, so reconnects never double-count beats or start parallel retries */
+const hrOnVal=e=>{const v=e.target.value,f=v.getUint8(0);onHR(f&1?v.getUint16(1,true):v.getUint8(1))};
+function hrWatch(dev){if(dev&&!dev._hrw){dev._hrw=1;dev.addEventListener('gattserverdisconnected',hrLost)}}
+async function hrAttach(dev){hrDev=dev;hrWatch(dev);clearTimeout(hrRetryT);
  const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService('heart_rate'),ch=await svc.getCharacteristic('heart_rate_measurement');
- await ch.startNotifications();ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);onHR(f&1?v.getUint16(1,true):v.getUint8(1))});
- HR.on=true;HR.t=Date.now();hrTry=0;document.querySelectorAll('.hrnag').forEach(e=>e.remove());$('#hrBtn').textContent='Connected';$('#zoneLbl').textContent=(dev.name||'Strap')+' connected';drawZbar()}
-function hrLost(){HR.on=false;$('#hrBtn').textContent='Reconnect';
- if(!hrDev||hrTry>=6){$('#zoneLbl').textContent='disconnected';drawZbar();return}
- $('#zoneLbl').textContent='reconnecting…';drawZbar();hrTry++;setTimeout(()=>{if(!HR.on)hrAttach(hrDev).catch(hrLost)},Math.min(15000,1000*2**hrTry))}
+ if(hrCh)try{hrCh.removeEventListener('characteristicvaluechanged',hrOnVal)}catch(e){}
+ hrCh=ch;ch.addEventListener('characteristicvaluechanged',hrOnVal);await ch.startNotifications();
+ HR.on=true;HR.t=Date.now();hrTry=0;document.querySelectorAll('.hrnag').forEach(e=>e.remove());$('#hrBtn').textContent='Connected';$('#zoneLbl').textContent=(dev.name||'Strap')+' connected';drawZbar();
+ hrBattery(srv)}
+/* strap battery: warn early, a weak coin cell is a common cause of dropouts */
+async function hrBattery(srv){try{const c=await (await srv.getPrimaryService('battery_service')).getCharacteristic('battery_level'),v=(await c.readValue()).getUint8(0);HR.bat=v;
+ if(v<=20&&!sessionStorage.getItem('hrbat')){sessionStorage.setItem('hrbat',1);toast(`Strap battery is at ${v}%. A weak battery makes the strap drop out: replace the CR2032 coin cell soon.`)}}catch(e){}}
+function hrLost(){HR.on=false;$('#hrBtn').textContent='Reconnect';clearTimeout(hrRetryT);
+ const live=!!hrTarget();if(live)hrDrop('lost');
+ /* during a workout keep trying for as long as it takes; outside a workout give up after 6 tries */
+ if(!hrDev||(!live&&hrTry>=6)){$('#zoneLbl').textContent='disconnected';drawZbar();return}
+ $('#zoneLbl').textContent='reconnecting…';drawZbar();hrTry++;
+ hrRetryT=setTimeout(()=>{if(!HR.on)hrAttach(hrDev).catch(hrLost)},live?Math.min(8000,500*2**hrTry):Math.min(15000,1000*2**hrTry))}
+/* ---- dropout alert: banner + buzz + beep, and a phone notification when the app is in the background ---- */
+const hrAl={on:0,at:0,kind:'',n:0};
+function askNotif(){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+async function hrNotify(title,body,close){try{if(!window.Notification||Notification.permission!=='granted')return;const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+ if(close){if(reg&&reg.getNotifications)(await reg.getNotifications({tag:'hr'})).forEach(n=>n.close());return}
+ const o={body,tag:'hr',renotify:true,vibrate:[400,150,400,150,400],icon:'icon-192.png',badge:'icon-192.png'};if(reg)await reg.showNotification(title,o);else new Notification(title,o)}catch(e){}}
+function hrDrop(kind){if(hrAl.on){if(kind==='lost'&&hrAl.kind!=='lost'){hrAl.kind='lost';hrBanner()}return}
+ Object.assign(hrAl,{on:1,at:Date.now(),kind,n:1});hrBanner();buzz([400,150,400,150,400]);beep(440,.25,3);
+ hrNotify(kind==='lost'?'Heart-rate strap disconnected':'No heart-rate signal',kind==='lost'?'Trying to reconnect. Keep the app open and the phone near you.':'Wet the strap contacts and tighten the strap.')}
+function hrBack(){if(!hrAl.on)return;hrAl.on=0;$('#hrAlert').hidden=true;buzz(120);beep(880,.08,2);hrNotify('','',1);toast('♥ Heart rate is back. Recording continues.')}
+function hrBanner(){const b=$('#hrAlert');b.hidden=false;const lost=hrAl.kind==='lost';
+ $('#hrAlT').textContent=lost?'Strap disconnected':'No heart-rate signal';
+ $('#hrAlS').textContent=lost?'Reconnecting by itself. Keep this app open and the phone close to you.':'The strap is connected but sends nothing. Wet the contacts and tighten the strap.'}
+$('#hrAlX').addEventListener('click',()=>{$('#hrAlert').hidden=true});
+$('#hrAlR').addEventListener('click',()=>{if(HR.on&&hrDev){try{hrDev.gatt.disconnect()}catch(e){}}else{hrTry=0;connectHR()}});
+/* watchdog: catches silent dropouts (connected but no data) and forces a fresh connection; repeats the alert while it lasts */
+setInterval(()=>{const live=!!hrTarget(),now=Date.now();
+ if(!live){if(hrAl.on){hrAl.on=0;$('#hrAlert').hidden=true;hrNotify('','',1)}return}
+ if(HR.on&&HR.t&&now-HR.t>15000)hrDrop('nosig');
+ if(HR.on&&HR.t&&now-HR.t>30000&&hrDev&&now-(HR.kick||0)>30000){HR.kick=now;try{hrDev.gatt.disconnect()}catch(e){}}
+ if(!HR.on&&hrDev&&!hrAl.on&&!/connecting/.test($('#zoneLbl').textContent))hrLost();
+ if(hrAl.on&&now-hrAl.at>hrAl.n*90000&&hrAl.n<4){hrAl.n++;buzz([400,150,400]);beep(440,.25,2)}},5000);
+document.addEventListener('click',e=>{if(e.target.closest('[data-start],[data-hrconnect],#hrBtn'))askNotif()});
 async function connectHR(){
  const why=hrSupport();if(why){hrHelp(why);return}
  if(HR.on)return;
  if(hrDev){try{hrTry=0;$('#zoneLbl').textContent='connecting…';await hrAttach(hrDev);return}catch(e){}}
  try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'}],optionalServices:['heart_rate','battery_service']});
-  $('#zoneLbl').textContent='connecting…';dev.addEventListener('gattserverdisconnected',hrLost);await hrAttach(dev)
+  $('#zoneLbl').textContent='connecting…';await hrAttach(dev)
  }catch(e){const n=e&&e.name;$('#hrBtn').textContent='Connect Wahoo';hrHelp(n==='NotFoundError'?'No strap chosen or Bluetooth is off. Wet the strap contacts, put it on, turn on Bluetooth and try again.':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
-async function hrAuto(){try{if(hrSupport()||!navigator.bluetooth.getDevices)return;const ds=await navigator.bluetooth.getDevices();const d=ds.find(x=>/tickr|wahoo/i.test(x.name||''))||ds[0];if(!d)return;d.addEventListener('gattserverdisconnected',hrLost);$('#zoneLbl').textContent='reconnecting…';await hrAttach(d)}catch(e){if(!HR.on)$('#zoneLbl').textContent='not connected'}}
+async function hrAuto(){try{if(hrSupport()||!navigator.bluetooth.getDevices)return;const ds=await navigator.bluetooth.getDevices();const d=ds.find(x=>/tickr|wahoo/i.test(x.name||''))||ds[0];if(!d)return;$('#zoneLbl').textContent='reconnecting…';await hrAttach(d)}catch(e){if(!HR.on)$('#zoneLbl').textContent='not connected'}}
 $('#hrBtn').addEventListener('click',connectHR);
 
 /* ================= TIMER ================= */
@@ -545,7 +583,7 @@ function latestWeight(){const w=P().weights.slice().sort((a,b)=>a.d<b.d?-1:1);re
 
 function finish(l){
  const p=P(),c=ctx(l),ch=[];l.status='done';l.end=new Date().toISOString();l.date=l.date||today();
- if(HR.n&&HR.wid===l.id){if(!l.hr.avg)l.hr.avg=Math.round(HR.sum/HR.n);if(!l.hr.max)l.hr.max=HR.max;l.hr.zsec=HR.zsec.map(Math.round);l.hr.trace=HR.tr.slice();l.hr.auto=true}hrReset(null);
+ if(HR.n&&HR.wid===l.id){if(!l.hr.avg)l.hr.avg=Math.round(HR.sum/HR.n);if(!l.hr.max)l.hr.max=HR.max;l.hr.zsec=HR.zsec.map(Math.round);l.hr.z0=Math.round(HR.z0||0);l.hr.trace=HR.tr.slice();l.hr.auto=true}hrReset(null);
  if(isGym(l.tpl)){
   l.missed=exList(l.tpl,c).filter(id=>EX[id].t==='main').some(id=>(l.sets[exKey(id,l)]||[]).some(s=>s&&+s.r>0&&+s.r<REPS.main[c.phase][0]));
   const g=doneGym(),recent=logsArr().filter(x=>x.status==='done'&&isGym(x.tpl)).sort((a,b)=>String(b.end).localeCompare(String(a.end))).slice(0,3);
@@ -793,10 +831,11 @@ function vGuide(){const z=zones();
  <li><b>Weekend</b>: choose erg, bike or run. The long session grows by 5 min each time it stays easy and in Zone 2.</li>
  <li><b>Nightly coach</b>: each night Claude reads your logs, notes and meal feedback, and can adjust weights, calories and recipes. Look for "Coach update" on the Today screen.</li></ul></div>
  <div class="sec"><h2>Your heart-rate zones</h2><p class="muted">Max ${hrMax()} bpm ${P().hrmax?'(yours)':'(estimated)'}, resting ${P().rhr} bpm. Change them under Progress → Settings.</p>
- <div class="card scroll"><table><thead><tr><th>Zone</th><th>bpm</th><th>Use</th></tr></thead><tbody>${ZN.map((n,i)=>`<tr><td><span class="zchip" style="background:${ZC[i]}"></span>${n}</td><td class="n">${z[i]}–${z[i+1]}</td><td>${['Warm-up, cool-down','Long steady sessions. You can talk in sentences','Sunday tempo. Short phrases','Wednesday intervals','End of a 2K test'][i]}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="card scroll"><table><thead><tr><th>Zone</th><th>bpm</th><th>Use</th></tr></thead><tbody><tr><td><span class="zchip" style="background:${Z0C}"></span>Zone 0 · below Zone 1</td><td class="n">&lt; ${z[0]}</td><td>Rest between sets, very easy</td></tr>${ZN.map((n,i)=>`<tr><td><span class="zchip" style="background:${ZC[i]}"></span>${n}</td><td class="n">${z[i]}–${z[i+1]}</td><td>${['Warm-up, cool-down','Long steady sessions. You can talk in sentences','Sunday tempo. Short phrases','Wednesday intervals','End of a 2K test'][i]}</td></tr>`).join('')}</tbody></table></div></div>
  <div class="sec" id="hrhelp"><h2>Connecting your Wahoo strap</h2>
  <div class="note">On this device: <b>${esc(hrSupport()||'Bluetooth looks available. Tap Connect Wahoo at the top.')}</b></div>
- <ol class="tight"><li>Wet the strap's contacts and put it on: the TICKR only shows up when it feels a heartbeat.</li><li>If it doesn't appear, disconnect it in the Wahoo app or other apps first.</li><li>Tap <b>Connect Wahoo</b> and pick the TICKR. If the connection drops, the app reconnects by itself.</li></ol>
+ <ol class="tight"><li>Wet the strap's contacts and put it on: the TICKR only shows up when it feels a heartbeat.</li><li>If it doesn't appear, disconnect it in the Wahoo app or other apps first.</li><li>Tap <b>Connect Wahoo</b> and pick the TICKR. If the connection drops during a workout, the phone buzzes, beeps and shows a red alert (also as a notification when the app is in the background, if you allow notifications), and the app keeps reconnecting by itself.</li></ol>
+ <p><b>Avoiding dropouts:</b></p><ul class="tight"><li>Keep the app open on screen during the workout; the screen stays on by itself. Switching to other apps for long can make Android pause Bluetooth for the page.</li><li>Keep the phone within a few metres: on the bench or in your pocket, not in the locker or on the other side of the gym.</li><li>Android: Settings → Apps → Chrome → Battery → <b>Unrestricted</b>, so battery saving doesn't cut the connection. Turn off power-saving mode while training.</li><li>Close the Wahoo app and disconnect the strap from the erg or other devices before connecting here.</li><li>Wet the contacts and wear the strap snug, just under the chest muscles. Dry contacts give "No signal".</li><li>The app warns when the strap battery is 20% or lower. Replace the CR2032 coin cell then.</li></ul>
  <p><b>Which browser:</b> Chrome or Edge on Android, Windows or Mac. Not Samsung Internet. iPhone browsers have no Bluetooth for web pages.</p>
  <p><b>On the erg:</b> a Concept2 PM5 pairs with the TICKR directly and shows HR next to your split.</p>
  <p><b>Backup:</b> record in the Wahoo app, then type average and max HR on the wrap-up screen.</p></div>
@@ -878,10 +917,10 @@ function exHistList(){const ids=Object.keys(EX).filter(id=>exHist(id).length);if
  return `<div class="sec"><h2>Exercise history</h2><p class="muted">Tap an exercise to see your last sessions with it.</p><div class="card"><ul class="list">${ids.map(id=>{const hs=exHist(id),x=hs[0];return `<li><button type="button" class="ovb" data-hist="${id}"><span class="t">${esc(EX[id].n)}<small>Last: ${esc(fmtD(x.l.date))} · ${setsTxt(x.a,EX[id]).join(', ')}</small></span><span class="muted">${hs.length}× ›</span></button></li>`}).join('')}</ul></div></div>`}
 function exNotes(id,cur){const xs=logsArr().filter(x=>x!==cur&&x.status==='done'&&x.meta&&x.meta[id]&&x.meta[id].note).sort((a,b)=>a.date<b.date?1:-1);if(!xs.length)return '';
  return `<div class="note" style="background:var(--card)"><b>Last time (${esc(fmtD(xs[0].date))}):</b> ${esc(xs[0].meta[id].note)}</div>${xs.length>1?`<details><summary>All notes on this exercise (${xs.length})</summary><ul class="tight">${xs.map(x=>`<li>${esc(fmtD(x.date))}: ${esc(x.meta[id].note)}</li>`).join('')}</ul></details>`:''}`}
-function hrBlock(l){const r=l.hr||{},live=l.status!=='done'&&HR.wid===l.id&&HR.n,tr=live?HR.tr:(r.trace||[]),zs=live?HR.zsec:(r.zsec||[]),tot=zs.reduce((a,b)=>a+(+b||0),0);
+function hrBlock(l){const r=l.hr||{},live=l.status!=='done'&&HR.wid===l.id&&HR.n,tr=live?HR.tr:(r.trace||[]),zs=live?HR.zsec:(r.zsec||[]),z0=live?(HR.z0||0):(+r.z0||0),tot=zs.reduce((a,b)=>a+(+b||0),z0);
  if(!tr.length&&!tot)return `<p class="muted" style="margin-top:14px">${HR.on?'Heart rate is being recorded for this workout.':'Connect your strap at the top and heart rate is logged by itself: average, max, time per zone and a graph.'}</p>`;
  return `<div class="card"><b>Heart rate${live?' so far':''}</b> <span class="muted">· logged automatically</span>${tr.length>1?`<div class="hrchart" id="hrc" data-tr="${esc(tr.join(','))}"></div>`:''}
- <div style="margin-top:8px">${zs.map((sec,i)=>sec>=30?`<span class="tag" style="margin:2px 4px 2px 0"><span class="zchip" style="background:${ZC[i]}"></span>Z${i+1} ${Math.round(sec/60)} min</span>`:'').join('')}</div></div>`}
+ <div style="margin-top:8px">${z0>=30?`<span class="tag" style="margin:2px 4px 2px 0"><span class="zchip" style="background:${Z0C}"></span>Z0 ${Math.round(z0/60)} min</span>`:''}${zs.map((sec,i)=>sec>=30?`<span class="tag" style="margin:2px 4px 2px 0"><span class="zchip" style="background:${ZC[i]}"></span>Z${i+1} ${Math.round(sec/60)} min</span>`:'').join('')}</div></div>`}
 function drawHR(){const el=document.getElementById('hrc');if(!el)return;const tr=el.dataset.tr.split(',').map(Number).filter(Boolean);if(tr.length<2)return;
  const draw=()=>{const Wd=el.clientWidth,H=el.clientHeight,m={l:30,r:8,t:8,b:20},z=zones(),lo=Math.min(z[0],Math.min(...tr))-5,hi=Math.max(...tr)+5,X=i=>m.l+i/(tr.length-1)*(Wd-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
   const bands=z.slice(0,5).map((a,i)=>{const b=z[i+1],y1=Y(Math.min(b,hi)),y2=Y(Math.max(a,lo));return y2>y1?`<rect x="${m.l}" width="${Wd-m.l-m.r}" y="${y1}" height="${y2-y1}" fill="${ZC[i]}" opacity=".18"/>`:''}).join('');
@@ -954,7 +993,7 @@ const _finish=finish;finish=function(l){if(l.id==='__preview'){l.status='done';l
 try{const raw=localStorage.getItem('trk-v2');if(raw){const o=JSON.parse(raw);if(o&&o.profile){S.profile=Object.assign(JSON.parse(JSON.stringify(DEF_PROFILE)),o.profile);S.logs=o.logs||{};S.meals=o.meals||{};S.del=o.del||{}}}const cc=LS('trk-coach');if(cc){S.coach=cc.coach||null;S.recipes=cc.recipes||{}}}catch(e){}
 if(S.profile.start<'2026-12-07'&&!logsArr().some(l=>l.status==='done'))S.profile.start='2026-12-07';
 {const ss=LS('trk-sess');if(ss){if(['today','phase','progress','food','guide'].includes(ss.tab))ui.tab=ss.tab;if(ss.W&&ss.W.id&&Date.now()-(+ss.at||0)<12*3600e3){const w={id:ss.W.id,i:+ss.W.i||0};if(S.logs[w.id])W=w;else pendW=w}}
- const hs=LS('trk-hr');if(hs&&hs.wid&&S.logs[hs.wid]&&S.logs[hs.wid].status==='active')Object.assign(HR,{wid:hs.wid,zsec:hs.zsec||[0,0,0,0,0],sum:hs.sum||0,n:hs.n||0,max:hs.max||0,tr:hs.tr||[]});drawZbar()}
+ const hs=LS('trk-hr');if(hs&&hs.wid&&S.logs[hs.wid]&&S.logs[hs.wid].status==='active')Object.assign(HR,{wid:hs.wid,zsec:hs.zsec||[0,0,0,0,0],z0:hs.z0||0,sum:hs.sum||0,n:hs.n||0,max:hs.max||0,tr:hs.tr||[]});drawZbar()}
 render();if(W)renderWO();if(T)runT();hrAuto();setSave();sync().then(loadCoach);
 setInterval(()=>{if(!document.hidden){sync();loadCoach()}},180000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
