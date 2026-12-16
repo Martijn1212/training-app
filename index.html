@@ -241,6 +241,40 @@ const EX={
  rd:{m:'Rear shoulders, upper back',n:'Rear-delt fly machine',t:'acc',b:.15,inc:2.5,u:'kg on the stack',alt:'Bent-over dumbbell reverse fly',q:'reverse pec deck rear delt form',cue:'Light and controlled.'},
  carry:{m:'Grip, core, upper back · legs',n:'Farmer carry',t:'carry',b:.25,inc:2,u:'kg per hand',alt:'Trap-bar carry',q:'farmers carry form',cue:'Walk tall. Log kg per hand and metres walked.'}
 };
+/* alternatives per exercise: r = load relative to the main exercise (assisted ones compared as bodyweight minus help); r 0 = bodyweight */
+const ALTS={
+ sq:[{k:'alt',n:'Hack squat',r:.8,inc:5,u:'kg of plates',img:'Hack_Squat'},{k:'smith',n:'Smith machine squat',r:.85,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Squat'},{k:'lp',n:'Leg press',r:1.8,inc:5,u:'kg on the sled',img:'Leg_Press'},{k:'gob',n:'Goblet squat',r:.3,inc:2,u:'kg dumbbell',img:'Goblet_Squat'}],
+ rdl:[{k:'alt',n:'Dumbbell Romanian deadlift',r:.4,inc:2,u:'kg per hand',img:'Stiff-Legged_Dumbbell_Deadlift'},{k:'smith',n:'Smith machine Romanian deadlift',r:.85,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Stiff-Legged_Deadlift'},{k:'pt',n:'Cable pull-through',r:.45,inc:2.5,u:'kg on the stack',img:'Pull_Through'},{k:'hyp',n:'Back extension (hold a plate)',r:.15,inc:2.5,u:'kg plate held',img:'Hyperextensions_Back_Extensions'}],
+ bss:[{k:'alt',n:'Walking lunge',r:1,inc:2,u:'kg per hand',img:'Bodyweight_Walking_Lunge'},{k:'rl',n:'Dumbbell reverse lunge',r:1,inc:2,u:'kg per hand',img:'Dumbbell_Rear_Lunge'},{k:'smith',n:'Smith machine split squat',r:2.2,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Single-Leg_Split_Squat'}],
+ lcurl:[{k:'alt',n:'Swiss ball hamstring curl',r:0,u:'bodyweight',img:'Ball_Leg_Curl'},{k:'lying',n:'Lying leg curl machine',r:.8,inc:2.5,u:'kg on the stack',img:'Lying_Leg_Curls'}],
+ calf:[{k:'alt',n:'Calf press on the leg press',r:1.5,inc:5,u:'kg on the sled',img:'Calf_Press_On_The_Leg_Press_Machine'},{k:'seat',n:'Seated calf raise',r:.6,inc:5,u:'kg on the machine',img:'Seated_Calf_Raise'},{k:'smith',n:'Smith machine calf raise',r:.8,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Calf_Raise'},{k:'db',n:'Single-leg dumbbell calf raise',r:.15,inc:2,u:'kg dumbbell',img:'Dumbbell_Seated_One-Leg_Calf_Raise'}],
+ dl:[{k:'alt',n:'Heavy dumbbell Romanian deadlift',r:.35,inc:2,u:'kg per hand',img:'Stiff-Legged_Dumbbell_Deadlift'},{k:'smith',n:'Smith machine deadlift',r:.8,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Stiff-Legged_Deadlift'},{k:'pt',n:'Cable pull-through',r:.35,inc:2.5,u:'kg on the stack',img:'Pull_Through'}],
+ lp:[{k:'alt',n:'Hack squat',r:.45,inc:5,u:'kg of plates',img:'Hack_Squat'},{k:'gob',n:'Goblet squat',r:.15,inc:2,u:'kg dumbbell',img:'Goblet_Squat'},{k:'smith',n:'Smith machine squat',r:.45,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Squat'}],
+ ht:[{k:'alt',n:'Cable pull-through',r:.35,inc:2.5,u:'kg on the stack',img:'Pull_Through'},{k:'smith',n:'Smith machine hip thrust',r:.85,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Hip_Raise'},{k:'gb',n:'Single-leg glute bridge',r:0,u:'bodyweight',img:'Single_Leg_Glute_Bridge'}],
+ step:[{k:'alt',n:'Dumbbell reverse lunge',r:1,inc:2,u:'kg per hand',img:'Dumbbell_Rear_Lunge'},{k:'wl',n:'Walking lunge',r:1,inc:2,u:'kg per hand',img:'Bodyweight_Walking_Lunge'}],
+ lext:[{k:'alt',n:'Goblet squat, heels raised',r:.6,inc:2,u:'kg dumbbell',img:'Goblet_Squat'},{k:'sl',n:'Single-leg leg extension',r:.5,inc:2.5,u:'kg on the stack',img:'Single-Leg_Leg_Extension'}],
+ pd:[{k:'alt',n:'Assisted pull-up',r:1,inc:5,assist:1,u:'kg of assistance (less is harder)',img:'Band_Assisted_Pull-Up'},{k:'wide',n:'Wide-grip lat pulldown',r:.95,inc:2.5,u:'kg on the stack',img:'Wide-Grip_Lat_Pulldown'},{k:'hr',n:'Plate-loaded high row',r:.9,inc:5,u:'kg of plates',img:'Leverage_High_Row'},{k:'one',n:'One-arm cable pulldown',r:.45,inc:2.5,u:'kg on the stack',img:'One_Arm_Lat_Pulldown'}],
+ dbp:[{k:'alt',n:'Machine chest press, neutral handles',r:2.4,inc:5,u:'kg on the machine',img:'Leverage_Chest_Press'},{k:'cable',n:'Standing cable chest press',r:1,inc:2.5,u:'kg per side',img:'Standing_Cable_Chest_Press'},{k:'smith',n:'Smith machine bench press',r:2,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Bench_Press'},{k:'pu',n:'Push-up',r:0,u:'bodyweight',img:'Pushups'}],
+ crow:[{k:'alt',n:'Chest-supported row machine',r:.9,inc:5,u:'kg on the machine',img:'Leverage_High_Row'},{k:'iso',n:'Plate-loaded iso row',r:.9,inc:5,u:'kg of plates',img:'Leverage_Iso_Row'},{k:'db',n:'One-arm dumbbell row',r:.4,inc:2,u:'kg',img:'One-Arm_Dumbbell_Row'}],
+ lmp:[{k:'alt',n:'Seated dumbbell shoulder press, palms facing',r:.9,inc:2,u:'kg per hand',img:'Dumbbell_Shoulder_Press'},{k:'mach',n:'Machine shoulder press',r:2,inc:2.5,u:'kg on the machine',img:'Leverage_Shoulder_Press'},{k:'cable',n:'Seated cable shoulder press',r:1,inc:2.5,u:'kg per side',img:'Seated_Cable_Shoulder_Press'}],
+ fp:[{k:'alt',n:'Band pull-apart',r:0,u:'band',img:'Band_Pull_Apart'},{k:'rd',n:'Rear-delt fly machine',r:1,inc:2.5,u:'kg on the stack',img:'Reverse_Machine_Flyes'},{k:'rope',n:'Cable rope rear-delt row',r:1,inc:2.5,u:'kg on the stack',img:'Cable_Rope_Rear-Delt_Rows'}],
+ hc:[{k:'alt',n:'Rope cable curl',r:1.6,inc:2.5,u:'kg on the stack',img:'Cable_Hammer_Curls_-_Rope_Attachment'},{k:'db',n:'Dumbbell curl',r:1,inc:2,u:'kg per hand',img:'Dumbbell_Bicep_Curl'},{k:'mach',n:'Machine biceps curl',r:1.8,inc:2.5,u:'kg on the machine',img:'Machine_Bicep_Curl'}],
+ pdn:[{k:'alt',n:'Straight-bar pushdown',r:1.1,inc:2.5,u:'kg on the stack',img:'Triceps_Pushdown'},{k:'oh',n:'Overhead rope extension',r:.7,inc:2.5,u:'kg on the stack',img:'Cable_Rope_Overhead_Triceps_Extension'},{k:'mach',n:'Triceps extension machine',r:1.5,inc:2.5,u:'kg on the machine',img:'Machine_Triceps_Extension'}],
+ dbrow:[{k:'alt',n:'Plate-loaded or machine row',r:2.5,inc:5,u:'kg on the machine',img:'Leverage_High_Row'},{k:'cable',n:'Seated cable row',r:2.5,inc:2.5,u:'kg on the stack',img:'Seated_Cable_Rows'},{k:'inc',n:'Chest-supported dumbbell row',r:.85,inc:2,u:'kg per hand',img:'Dumbbell_Incline_Row'}],
+ idb:[{k:'alt',n:'Incline machine press',r:2.2,inc:5,u:'kg on the machine',img:'Leverage_Incline_Chest_Press'},{k:'smith',n:'Smith machine incline press',r:2,inc:2.5,u:'kg of plates (bar not counted)',img:'Smith_Machine_Incline_Bench_Press'},{k:'cable',n:'Incline cable chest press',r:1,inc:2.5,u:'kg per side',img:'Incline_Cable_Chest_Press'}],
+ apu:[{k:'alt',n:'Wide-grip lat pulldown',r:1,inc:2.5,u:'kg on the stack',img:'Wide-Grip_Lat_Pulldown'},{k:'v',n:'Neutral-grip lat pulldown',r:1.05,inc:2.5,u:'kg on the stack',img:'V-Bar_Pulldown'},{k:'inv',n:'Inverted row',r:0,u:'bodyweight',img:'Inverted_Row'}],
+ fly:[{k:'alt',n:'Pec deck',r:3,inc:5,u:'kg on the stack',img:'Butterfly'},{k:'db',n:'Dumbbell fly',r:1.2,inc:2,u:'kg per hand',img:'Dumbbell_Flyes'}],
+ lat:[{k:'alt',n:'Cable lateral raise',r:.8,inc:2.5,u:'kg on the stack',img:'Cable_Seated_Lateral_Raise'},{k:'one',n:'One-arm dumbbell lateral raise',r:1.1,inc:1,u:'kg',img:'One-Arm_Side_Laterals'}],
+ rd:[{k:'alt',n:'Bent-over dumbbell reverse fly',r:.3,inc:1,u:'kg per hand',img:'Reverse_Flyes'},{k:'cable',n:'Cable rear-delt fly',r:.3,inc:2.5,u:'kg per side',img:'Cable_Rear_Delt_Fly'},{k:'rope',n:'Cable rope rear-delt row',r:1,inc:2.5,u:'kg on the stack',img:'Cable_Rope_Rear-Delt_Rows'}],
+ carry:[{k:'alt',n:'Trap-bar carry',r:2,inc:5,u:'kg total',img:'Farmers_Walk'},{k:'suit',n:'Suitcase carry (one hand, switch halfway)',r:1,inc:2,u:'kg in one hand',img:'Farmers_Walk'}]
+};
+for(const id in ALTS)for(const a of ALTS[id])IMG[id+'~'+a.k]=a.img;
+const altOf=(id,l)=>{const sw=l&&l.meta&&l.meta[id]&&l.meta[id].swap;if(!sw||!ALTS[id])return null;const k=sw===true?'alt':sw;return ALTS[id].find(a=>a.k===k)||ALTS[id][0]};
+const exName=(id,l)=>{const a=altOf(id,l);return a?a.n:EX[id].n};
+const keyName=(id,key)=>{const k=key.split('~')[1];if(!k)return EX[id].n;const a=(ALTS[id]||[]).find(a=>a.k===k);return a?a.n:EX[id].alt};
+/* effective spec of what is done today: inc, unit, assist, ratio to main */
+function specOf(id,k){const e=EX[id];if(!k)return Object.assign({},e,{r:1,key:id});const a=(ALTS[id]||[]).find(x=>x.k===k)||{};return Object.assign({},e,{n:a.n,inc:a.inc||e.inc,u:a.u,assist:a.assist?1:0,big:0,r:a.r,key:id+'~'+k})}
+
 const REPS={main:[[10,12],[6,8],[5,6]],acc:[[12,15],[10,12],[8,12]],push:[[12,15],[12,15],[10,12]],carry:[[30,40],[30,40],[30,40]]};
 const SETS={main:[3,4,4],acc:[3,3,3],push:[3,3,3],carry:[3,3,3]};
 const RIR=[3,2,1.5];
@@ -456,24 +490,21 @@ function ctx(l){const p=P(),pain=p.pain&&p.pain.left>0?p.pain:null;
  return {phase:p.phase||0,first:doneGym()<4,deload:p.deloadLeft>0,light,comeback:p.comeback>0,pain,express:l.variant==='express',painOnly:l.variant==='pain'}}
 function nSets(t,c){let n=SETS[t][c.phase];if(c.first)n=2;if(c.deload||c.light||c.comeback)n=Math.max(2,n-1);return n}
 function exList(tpl,c){let ex=TPL[tpl].ex.slice();if(c.pain)ex=ex.filter(id=>!PAIN[c.pain.area].skip.includes(id));if(c.express)ex=ex.slice(0,3);return ex}
-const exKey=(id,l)=>l.meta&&l.meta[id]&&l.meta[id].swap?id+'~alt':id;
-function histFor(key,cur){let best=null;for(const l of logsArr()){if(l===cur||l.status!=='done')continue;const s=(l.sets||{})[key];if(!s||!s.some(x=>x&&+x.kg>0&&+x.r>0))continue;if(!best||l.date>best.log.date||(l.date===best.log.date&&String(l.end)>String(best.log.end)))best={log:l,sets:s,rr:(l.meta&&l.meta[key.replace('~alt','')]&&l.meta[key.replace('~alt','')].rr)||''}}return best}
+const exKey=(id,l)=>{const a=altOf(id,l);return a?id+'~'+a.k:id};
+function histFor(key,cur){let best=null;for(const l of logsArr()){if(l===cur||l.status!=='done')continue;const s=(l.sets||{})[key];if(!s||!s.some(x=>x&&+x.kg>0&&+x.r>0))continue;if(!best||l.date>best.log.date||(l.date===best.log.date&&String(l.end)>String(best.log.end)))best={log:l,sets:s,rr:(l.meta&&l.meta[key.split('~')[0]]&&l.meta[key.split('~')[0]].rr)||''}}return best}
 const num=v=>parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'))||0;
 const FEEL={easy:{rir:4,t:'Easy'},ok:{rir:2,t:'Good'},hard:{rir:0,t:'Max'}};
 /* estimated 1-rep max from weight, reps and reps left in the tank; average of the 2 best sets */
 function capacity(ws,feel){const d=feel==='easy'?3:feel==='hard'?1:2,v=ws.map((s,i)=>num(s.kg)*(1+(num(s.r)+(i===ws.length-1&&feel?FEEL[feel].rir:d))/30)).sort((a,b)=>b-a);return v.length>1?(v[0]+v[1])/2:v[0]}
 /* in-session: weight for set i, adjusted from the set just done */
-function setRec(id,l,i){const e=EX[id],r=rec(id,l),a=(l.sets||{})[exKey(id,l)]||[];if(r.kg==null||e.t==='carry')return r;
+function setRec(id,l,i){const al=altOf(id,l),e=specOf(id,al&&al.k),r=rec(id,l),a=(l.sets||{})[exKey(id,l)]||[];if(r.kg==null||e.t==='carry')return r;
  let p=null;for(let j=i-1;j>=0;j--)if(a[j]&&a[j].ok&&num(a[j].kg)>0&&num(a[j].r)>0){p=a[j];break}
  if(!p)return r;const pk=num(p.kg),pr=num(p.r),tr=(r.lo+r.hi)/2+RIR[ctx(l).phase],raw=pk*(1+(pr+2)/30)/(1+tr/30);let kg=pk,why=`Last set ${pk} kg × ${pr}. Keep this weight.`;
  if(e.assist){if(pr>=r.hi+3){kg=Math.max(0,pk-e.inc);why=`Last set ${pr} reps: easy, so less assistance.`}else if(pr<=r.lo-3){kg=pk+e.inc;why=`Last set only ${pr} reps, so a bit more assistance.`}}
  else if(pr>=r.hi+3){kg=Math.min(Math.max(raw,pk+e.inc),pk*1.15);why=`Last set ${pk} kg × ${pr}: too light. Go heavier now.`}
  else if(pr<=r.lo-3){kg=Math.max(Math.min(raw,pk-e.inc),pk*.75);why=`Last set ${pk} kg × ${pr}: too heavy for ${r.rr}. Go lighter now.`}
  kg=r1(Math.max(e.assist?0:e.inc,Math.round(kg/e.inc)*e.inc));return Object.assign({},r,{kg,why,live:kg!==r.kg})}
-function rec(id,l){
- const e=EX[id],c=ctx(l),key=exKey(id,l),[lo,hi]=REPS[e.t][c.phase],rr=lo+'–'+hi,h=histFor(key,l),bw=+(latestWeight())||94;let kg=null,why='';
- if(!h){if(key.endsWith('~alt'))return {kg:null,why:`First time on this swap: pick a weight you could lift for ${hi+3} reps.`};kg=bw*e.b*(c.phase?1.1:1);why='First-time guess from your bodyweight. If set 1 feels too easy or too hard, change it.'}
- else{const ws=h.sets.filter(s=>s&&num(s.kg)>0&&num(s.r)>0),top=e.assist?Math.min(...ws.map(s=>num(s.kg))):Math.max(...ws.map(s=>num(s.kg))),at=ws.filter(s=>num(s.kg)===top),list=ws.every(s=>num(s.kg)===top)?ws.map(s=>num(s.r)).join(', '):ws.map(s=>num(s.kg)+'×'+num(s.r)).join(', '),feel=((h.log.meta||{})[id]||{}).feel||'',ft=feel?' You rated the last set '+FEEL[feel].t.toLowerCase()+'.':'';
+function prog(id,h,e,lo,hi,rr,c){let kg=null,why='';const ws=h.sets.filter(s=>s&&num(s.kg)>0&&num(s.r)>0),top=e.assist?Math.min(...ws.map(s=>num(s.kg))):Math.max(...ws.map(s=>num(s.kg))),at=ws.filter(s=>num(s.kg)===top),list=ws.every(s=>num(s.kg)===top)?ws.map(s=>num(s.r)).join(', '):ws.map(s=>num(s.kg)+'×'+num(s.r)).join(', '),feel=((h.log.meta||{})[id]||{}).feel||'',ft=feel?' You rated the last set '+FEEL[feel].t.toLowerCase()+'.':'';
   if(e.t==='carry'||e.assist){const allTop=at.every(s=>num(s.r)>=hi),fails=at.filter(s=>num(s.r)<lo).length;
    if(allTop&&feel!=='hard'){kg=e.assist?top-e.inc:top+e.inc;why=`Last time ${top} kg × ${list}: top of the range, so go ${e.assist?'down in assistance':'up'}.`}
    else if(fails>=2||feel==='hard'&&!allTop){kg=e.assist?top+e.inc:top-e.inc;why=`Last time ${top} kg × ${list}: that was too hard, so a little ${e.assist?'more help':'lighter'}.`}
@@ -486,9 +517,25 @@ function rec(id,l){
    else if(feel==='hard')kg=top;
    else kg=Math.max(kg,top);
    const nk=Math.round(kg/e.inc)*e.inc;
-   why=`Last time ${list.includes('×')?list+' kg':top+' kg × '+list}.${ft} `+(nk>top?`You had reps to spare, so go up to land at ${rr} reps.`:nk<top?`That was too heavy for ${rr} reps, so a bit lighter.`:`Same weight, try to beat 1 rep.`)}}
+   why=`Last time ${list.includes('×')?list+' kg':top+' kg × '+list}.${ft} `+(nk>top?`You had reps to spare, so go up to land at ${rr} reps.`:nk<top?`That was too heavy for ${rr} reps, so a bit lighter.`:`Same weight, try to beat 1 rep.`)}
+ return {kg,why}}
+let SWP=null;
+function swapMenu(id,l){const cur=(altOf(id,l)||{}).k||'';const opts=[['',EX[id].n+' (planned)'],...(ALTS[id]||[]).map(a=>[a.k,a.n])];
+ return `<div class="card" style="margin-top:10px"><b>Which one are you doing?</b><p class="muted" style="margin:4px 0 8px">Weights are predicted from your other logged lifts. Logged under the one you pick.</p><ul class="list">${opts.map(([k,n])=>{const fl=Object.assign({},l,{meta:Object.assign({},l.meta,{[id]:Object.assign({},l.meta[id]||{},{swap:k||false})})}),r=rec(id,fl);return `<li><button type="button" class="ovb" data-swapto="${id}" data-k="${k}" aria-pressed="${cur===k}"><span class="ck${cur===k?' on':''}">${cur===k?'✓':''}</span><span class="t">${esc(n)}<small>${r.kg!=null?r.kg+' '+esc(specOf(id,k).u):'bodyweight'}</small></span></button></li>`}).join('')}</ul></div>`}
+function rec(id,l){
+ const al=altOf(id,l),e=specOf(id,al&&al.k),c=ctx(l),key=e.key,[lo,hi]=REPS[e.t][c.phase],rr=lo+'–'+hi,h=histFor(key,l),bw=+(latestWeight())||94;let kg=null,why='';
+ if(e.r===0)return {kg:null,why:`Bodyweight: smooth reps in the ${rr} range. Too easy? Slow down the lowering part.`,lo,hi,rr,bwx:1};
+ const eff=(sp,v)=>sp.assist?bw-v:v,uneff=(sp,v)=>sp.assist?bw-v:v;
+ const fresh=h&&(Date.parse(l.date||today())-Date.parse(h.log.date))<21*864e5;
+ if(fresh)({kg,why}=prog(id,h,e,lo,hi,rr,c));
+ else{let src=null;for(const k of ['',...(ALTS[id]||[]).map(a=>a.k)]){const sp=specOf(id,k);if(sp.key===key||sp.r===0)continue;const h2=histFor(sp.key,l);if(h2&&(!src||h2.log.date>src.h.log.date))src={sp,h:h2}}
+  const m=specOf(id,''),guess=eff(m,bw*m.b*(c.phase?1.1:1));
+  if(src&&h&&src.h.log.date<h.log.date)src=null;
+  if(!src&&h)({kg,why}=prog(id,h,e,lo,hi,rr,c));
+  else if(src){const p=prog(id,src.h,src.sp,lo,hi,rr,c),me=Math.min(Math.max(eff(src.sp,p.kg)/src.sp.r,guess*.5),guess*1.6);kg=uneff(e,me*e.r);why=`Predicted from your ${src.sp.n} (${r1(Math.round(p.kg/src.sp.inc)*src.sp.inc)} kg next time). An estimate: if set 1 feels off, change it and the next sets follow.`}
+  else{kg=uneff(e,guess*e.r);why=key===id?'First-time guess from your bodyweight. If set 1 feels too easy or too hard, change it.':`Guess from your bodyweight and the usual ${m.n} weight. If set 1 feels off, change it.`}}
  const ov=S.coach&&S.coach.overrides&&S.coach.overrides[id];
- if(ov&&+ov.kg>0&&!key.endsWith('~alt')&&(!h||String(S.coach.updatedAt)>String(h.log.end))){kg=+ov.kg;why='Coach: '+(ov.reason||'adjusted after reviewing your log.')}
+ if(ov&&+ov.kg>0&&key===id&&(!h||String(S.coach.updatedAt)>String(h.log.end))){kg=+ov.kg;why='Coach: '+(ov.reason||'adjusted after reviewing your log.')}
  let f=1,mods=[];if(c.deload){f*=.85;mods.push('deload −15%')}if(c.light){f*=.9;mods.push('light day −10%')}if(c.comeback){f*=.9;mods.push('back from sick −10%')}if(c.pain&&PAIN[c.pain.area].ex.includes(id)){f*=PAIN[c.pain.area].f;mods.push(c.pain.area+' pain −'+Math.round((1-PAIN[c.pain.area].f)*100)+'%')}
  if(e.assist)kg=kg+(1-f)*bw*.5;else kg=kg*f;
  kg=Math.max(e.assist?0:e.inc,Math.round(kg/e.inc)*e.inc);kg=r1(kg);
@@ -548,16 +595,17 @@ function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
   ${sec?`<button type="button" class="ghost" data-timer="${sec}" data-tl="${esc(n)}" style="margin-top:12px">Start ${sec>=60?Math.round(sec/60)+' min':sec+' s'} timer</button>`:''}
   ${q?`<div><a class="vid" href="${yt(q)}" target="_blank" rel="noopener">Watch how</a></div>`:''}
   ${done?'<p class="muted" style="margin-top:14px">Done ✓</p>':''}`}
- if(sl.k==='ex'){const id=sl.id,e=EX[id],sw=!!(l.meta[id]&&l.meta[id].swap),name=sw?e.alt:e.n,key=exKey(id,l),r=rec(id,l),n=nSets(e.t,c),cur=l.sets[key]||[],ix=cur.filter(x=>x&&x.ok).length;
+ if(sl.k==='ex'){const id=sl.id,al=altOf(id,l),e=specOf(id,al&&al.k),sw=!!al,name=exName(id,l),key=exKey(id,l),r=rec(id,l),n=nSets(e.t,c),cur=l.sets[key]||[],ix=cur.filter(x=>x&&x.ok).length;
   const h=histFor(key,l),prev=h?h.sets:[],sr=ix>=n?Object.assign({},r,{kg:num((cur[n-1]||{}).kg)||r.kg,why:'All sets done. Rate the last set below so next time\'s weight fits.'}):setRec(id,l,ix),fl=(l.meta[id]||{}).feel||'';
-  return `<div class="kick">${ix>=n?'All sets done':'Set '+(ix+1)+' of '+n} · ${r.rr}${e.t==='carry'?' metres':' reps'} · rest ${restFor(e.t)>=120?Math.round(restFor(e.t)/30)/2+' min':restFor(e.t)+' s'}</div><h2>${esc(name)}</h2><span class="mus">Works: ${esc(e.m)}</span>${muscleMap([id])}${pic(sw?id+'~alt':id,name)}
+  return `<div class="kick">${ix>=n?'All sets done':'Set '+(ix+1)+' of '+n} · ${r.rr}${e.t==='carry'?' metres':' reps'} · rest ${restFor(e.t)>=120?Math.round(restFor(e.t)/30)/2+' min':restFor(e.t)+' s'}</div><h2>${esc(name)}</h2><span class="mus">Works: ${esc(e.m)}</span>${muscleMap([id])}${pic(key,name)}
   <div class="rec"><span class="big">${sr.kg!=null?sr.kg+' kg':'Find it'}</span><span class="muted">${esc(e.u)}</span></div>
   <p class="muted">${esc(sr.why)}</p>
   <div class="sets"><span class="h">Set</span><span class="h">kg</span><span class="h">${e.t==='carry'?'metres':'reps'}</span><span class="h">Done</span>
   ${Array.from({length:n},(_,i)=>{const s=cur[i]||{},pv=prev[i]||prev[prev.length-1]||{};return `<span class="${i===ix?'cur':''}">${i+1}</span><input inputmode="decimal" aria-label="kg set ${i+1}" data-set="${id}" data-i="${i}" data-f="kg" value="${esc(s.kg??'')}" placeholder="${esc(i>=ix?(sr.kg??pv.kg??''):(r.kg??''))}"><input inputmode="numeric" aria-label="reps set ${i+1}" data-set="${id}" data-i="${i}" data-f="r" value="${esc(s.r??'')}" placeholder="${esc(pv.r?'last '+pv.r:r.rr)}"><button type="button" class="tick" data-tick="${id}" data-i="${i}" aria-pressed="${!!s.ok}" aria-label="Set ${i+1} done">✓</button>`}).join('')}</div>
   ${ix>=1&&e.t!=='carry'?`<p class="muted" style="margin-top:12px">${ix>=n?'How hard was the last set?':'How hard was that set?'} (sets next time's weight)</p><div class="seg">${Object.keys(FEEL).map(k=>`<button type="button" data-feel="${id}" data-v="${k}" aria-pressed="${fl===k}">${FEEL[k].t}<small style="display:block;font-weight:400;font-size:12px">${k==='easy'?'4+ reps left':k==='ok'?'1–3 left':'nothing left'}</small></button>`).join('')}</div>`:''}
   <p class="muted" style="margin-top:10px">${esc(e.cue)}${e.t==='push'?' Elbow-friendly: smooth reps, 2–3 left in the tank.':''}</p>
-  <div class="row" style="margin-top:6px"><a class="vid" href="${yt(sw?e.alt+' form':e.q)}" target="_blank" rel="noopener">Watch how</a><button type="button" class="ghost sm" data-hist="${id}" style="flex:0 0 auto;margin-top:10px">History</button><button type="button" class="ghost sm" data-swap="${id}" style="flex:0 0 auto;margin-top:10px">${sw?'Back to '+esc(e.n):'Machine busy? Swap'}</button></div>
+  <div class="row" style="margin-top:6px"><a class="vid" href="${yt(sw?name+' form':e.q)}" target="_blank" rel="noopener">Watch how</a><button type="button" class="ghost sm" data-hist="${id}" style="flex:0 0 auto;margin-top:10px">History</button><button type="button" class="ghost sm" data-swapmenu="${id}" aria-expanded="${SWP===id}" style="flex:0 0 auto;margin-top:10px">${sw?'Swapped · change':'Machine busy? Swap'}</button></div>
+  ${SWP===id?swapMenu(id,l):''}
   <label class="f" style="margin-top:14px">Your notes on this machine / exercise <span class="muted">(shown again next time)</span><textarea data-exnote="${id}" placeholder="Seat height, grip, how it felt…">${esc((l.meta[id]||{}).note??'')}</textarea></label>${exNotes(id,l)}`}
  if(sl.k==='fin'){const z=zones();return `<div class="kick">Finisher</div><h2>${esc(T.fin[c.phase])}</h2><p class="muted" style="margin-top:10px">Zone 2 is ${z[1]}–${z[2]} bpm, Zone 4 is ${z[3]}–${z[4]}. Skip it on a light day if you're out of time.</p>${planBtn(l)}<div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>`}
  if(sl.k==='cardio'){const z=zones(),M=MODES[l.mode||'erg'],cg=l.cardio||{};
@@ -597,7 +645,8 @@ wo.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!W)ret
  if(t.dataset.mode){l.mode=t.dataset.mode;P().mode=l.mode;sv();mark('profile');renderWO();return}
  if(t.dataset.timer){startTimer(+t.dataset.timer,t.dataset.tl);return}
  if(t.dataset.plan){const s=ivSegs(l);startPlan([{l:'Get ready',s:10}].concat(s),s.length>1?'Intervals':'Steady');return}
- if(t.dataset.swap){const id=t.dataset.swap;l.meta[id]=l.meta[id]||{};l.meta[id].swap=!l.meta[id].swap;sv();renderWO();return}
+ if(t.dataset.swapmenu){SWP=SWP===t.dataset.swapmenu?null:t.dataset.swapmenu;renderWO();return}
+ if(t.dataset.swapto){const id=t.dataset.swapto;l.meta[id]=l.meta[id]||{};l.meta[id].swap=t.dataset.k||false;SWP=null;sv();renderWO();return}
  if(t.dataset.rpe){l.hr.rpe=+t.dataset.rpe;sv();renderWO();return}
  if(t.dataset.elbow!==undefined){l.hr.elbow=+t.dataset.elbow;const pp=P().pain;if(l.status==='done'&&l.hr.elbow<=3&&pp&&pp.area==='elbow'&&(pp.from===l.id||!pp.from)){P().pain=null;l.changes=(l.changes||[]).filter(x=>!/^Elbow/.test(x));if(!l.changes.length)l.changes=['Elbow corrected: no lighter pushing needed.'];P().changes=l.changes;mark('profile')}sv();renderWO();return}
  if(t.dataset.feel){const id=t.dataset.feel;l.meta[id]=l.meta[id]||{};l.meta[id].feel=l.meta[id].feel===t.dataset.v?'':t.dataset.v;sv();renderWO();return}
@@ -792,8 +841,8 @@ function vOverview(l){const c=ctx(l),ss=slides(l),cur=SH.live&&W&&W.id===l.id?W.
   let name='',sub='',ok=false,side='';
   if(sl.k==='ready'){name='How you feel today';sub=l.ready&&l.ready.sleep?'Filled in':'Sleep, energy, soreness'}
   else if(sl.k==='item'){name=sl.it[0];sub=sl.it[1];ok=!!(l.chk||{})[sl.g+sl.i]}
-  else if(sl.k==='ex'){const id=sl.id,e=EX[id],sw=!!(l.meta[id]&&l.meta[id].swap),key=exKey(id,l),r=rec(id,l),n=nSets(e.t,c),a=(l.sets||{})[key]||[],dn=a.filter(x=>x&&x.ok).length,st=setsTxt(a.filter(x=>x&&x.ok),e);
-   name=sw?e.alt:e.n;ok=dn>=n;sub=`${n} × ${r.rr}${e.t==='carry'?' m':''} · ${r.kg!=null?r.kg+' kg':'find your weight'}${dn?` · ${dn}/${n} sets: ${st.join(', ')}`:''}`;
+  else if(sl.k==='ex'){const id=sl.id,e=EX[id],key=exKey(id,l),r=rec(id,l),n=nSets(e.t,c),a=(l.sets||{})[key]||[],dn=a.filter(x=>x&&x.ok).length,st=setsTxt(a.filter(x=>x&&x.ok),e);
+   name=exName(id,l);ok=dn>=n;sub=`${n} × ${r.rr}${e.t==='carry'?' m':''} · ${r.kg!=null?r.kg+' kg':'find your weight'}${dn?` · ${dn}/${n} sets: ${st.join(', ')}`:''}`;
    side=`<button type="button" class="ghost sm" data-hist="${id}" style="flex:0 0 auto">History</button>`}
   else if(sl.k==='fin'){name=TPL[l.tpl].fin[c.phase];sub='Optional on a light day'}
   else if(sl.k==='cardio'){name=cardioText(l);sub=MODES[l.mode||'erg'].n}
@@ -804,15 +853,15 @@ function vOverview(l){const c=ctx(l),ss=slides(l),cur=SH.live&&W&&W.id===l.id?W.
  const est=isGym(l.tpl)?(c.express?'About 45 min':'About 75–90 min'):'';
  return `<div class="shh"><h2>${esc(TPL[l.tpl].name)}</h2><button type="button" class="ghost sm" data-shx>Close</button></div>
  <p class="muted" style="margin:0">${esc(fmtD(l.date))}${est?' · '+est:''} · ${done}/${tot} done${live?' · tap a step to jump to it':''}</p>${isGym(l.tpl)?muscleMap(exList(l.tpl,c)):''}${h}`}
-function exHist(id,cur){const out=[];for(const l of logsArr()){if(l===cur||l.status!=='done'||l.id==='__preview')continue;for(const key of [id,id+'~alt']){const a=(l.sets||{})[key];if(a&&a.some(x=>x&&(+x.kg>0||+x.r>0)))out.push({l,key,a})}}
+function exHist(id,cur){const out=[];for(const l of logsArr()){if(l===cur||l.status!=='done'||l.id==='__preview')continue;for(const key of [id,...(ALTS[id]||[]).map(a=>id+'~'+a.k)]){const a=(l.sets||{})[key];if(a&&a.some(x=>x&&(+x.kg>0||+x.r>0)))out.push({l,key,a})}}
  return out.sort((x,y)=>x.l.date<y.l.date?1:x.l.date>y.l.date?-1:String(x.l.end)<String(y.l.end)?1:-1)}
 function vHist(id){const e=EX[id],cur=SH.lid?S.logs[SH.lid]:null,hs=exHist(id,cur),show=hs.slice(0,6);
  let h=`<div class="shh">${SH.back?'<button type="button" class="ghost sm" data-back>← Overview</button>':''}<h2>${esc(e.n)}</h2><button type="button" class="ghost sm" data-shx>Close</button></div><p class="muted" style="margin:0">${esc(e.u)}${e.assist?' · lower is better':''}</p>${muscleMap([id])}`;
  if(!hs.length)return h+`<p style="margin-top:14px">No history yet. This is your first time doing it, so today sets the baseline.</p>`;
- const tops=show.slice().reverse().map(x=>{const ws=x.a.filter(s=>s&&+s.kg>0);return ws.length?(e.assist?Math.min(...ws.map(s=>+s.kg)):Math.max(...ws.map(s=>+s.kg))):null}).filter(v=>v!=null);
+ const tops=show.filter(x=>x.key===id).reverse().map(x=>{const ws=x.a.filter(s=>s&&+s.kg>0);return ws.length?(e.assist?Math.min(...ws.map(s=>+s.kg)):Math.max(...ws.map(s=>+s.kg))):null}).filter(v=>v!=null);
  if(tops.length>1)h+=`<div class="card"><b>Top weight</b> <span class="muted">(oldest → newest)</span><div style="font-size:18px;margin-top:4px;font-variant-numeric:tabular-nums">${tops.map(v=>esc(v)+' kg').join(' → ')}</div></div>`;
  h+='<div style="margin-top:6px">'+show.map(x=>{const l=x.l,m=(l.meta||{})[id]||{},ws=x.a.filter(s=>s&&+s.kg>0&&+s.r>0),best=ws.length&&e.t!=='carry'&&!e.assist?Math.max(...ws.map(s=>+s.kg*(1+ +s.r/30))):0;
-  return `<div class="hst"><b>${esc(fmtD(l.date))}</b> <span class="muted">· ${esc(tplName(l.tpl))}${x.key.endsWith('~alt')?' · swap: '+esc(e.alt):''}${m.rr?' · target '+esc(m.rr):''}</span>
+  return `<div class="hst"><b>${esc(fmtD(l.date))}</b> <span class="muted">· ${esc(tplName(l.tpl))}${x.key!==id?' · swap: '+esc(keyName(id,x.key)):''}${m.rr?' · target '+esc(m.rr):''}</span>
   <div class="sets2">${setsTxt(x.a,e).map(t=>`<span>${t}</span>`).join('')}</div>
   ${best?`<div class="muted" style="font-size:13px;margin-top:4px">Estimated 1-rep max ${Math.round(best)} kg</div>`:''}${m.note?`<div style="font-size:14px;margin-top:4px">📝 ${esc(m.note)}</div>`:''}</div>`}).join('')+'</div>';
  if(hs.length>show.length)h+=`<p class="muted">${hs.length-show.length} older session${hs.length-show.length>1?'s':''} not shown.</p>`;
