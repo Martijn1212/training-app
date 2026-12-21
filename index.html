@@ -189,7 +189,7 @@ details summary{cursor:pointer;color:var(--green2);font-size:14px;margin-top:6px
 <header class="pad"><div class="wrap">
   <div class="hrow">
     <div><h1 id="hTitle">Today</h1><div class="sub" id="hSub"></div><div class="sub" id="saveState" style="font-size:12px">Loading your log…</div></div>
-    <div class="hr" id="hrBox"><div><small>Heart rate</small><b id="bpm">--</b></div><div><small id="zoneLbl">not connected</small><button class="btn-hr sm" id="hrBtn" type="button">Connect Wahoo</button></div></div>
+    <div class="hr" id="hrBox"><div><small>Heart rate</small><b id="bpm">--</b></div><div><small id="zoneLbl">not connected</small><button class="btn-hr sm" id="hrBtn" type="button">Connect HR</button></div></div>
   </div>
 </div></header>
 <div class="hrs pad" id="hrDock" hidden><div class="wrap hrsx"></div></div>
@@ -496,7 +496,7 @@ const busyTyping=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagNam
 function rerender(){if(pendW&&S.logs[pendW.id]&&!W){W=pendW;pendW=null;renderWO();return}if(!busyTyping()){if(W)renderWO();else render()}}
 
 /* ================= HEART RATE ================= */
-const HR={on:false,zsec:[0,0,0,0,0],z0:0,sum:0,n:0,max:0,last:0,tr:[],lt:0,wid:null};
+const HR={src:LS('trk-hrsrc')||'strap',on:false,zsec:[0,0,0,0,0],z0:0,sum:0,n:0,max:0,last:0,tr:[],lt:0,wid:null};
 const hrLive=()=>HR.wid&&S.logs[HR.wid]&&S.logs[HR.wid].status==='active';
 function hrReset(wid){Object.assign(HR,{zsec:[0,0,0,0,0],z0:0,sum:0,n:0,max:0,tr:[],lt:0,wid,last:0});LS('trk-hr',wid?{wid,zsec:HR.zsec,z0:0,sum:0,n:0,max:0,tr:[]}:null);drawZbar()}
 const hrMax=()=>+P().hrmax||Math.round(208-0.7*(+P().age||24));
@@ -517,8 +517,8 @@ function hrTarget(){if(W&&W.id!=='__preview'&&S.logs[W.id]&&S.logs[W.id].status=
 /* one strip with live HR, current zone, position on the zone scale and time per zone; shown on every screen */
 function hrStrip(){const z=zones(),sig=HR.on&&HR.t&&Date.now()-HR.t<8000,b=sig?HR.now:0,zi=b?zoneOf(b):-2,rec=!!(sig&&hrLive()),tot=HR.zsec.reduce((a,c)=>a+c,HR.z0||0);
  const st=$('#zoneLbl').textContent;let name,sub;
- if(!HR.on){name=/connecting/.test(st)?st[0].toUpperCase()+st.slice(1):'Strap not connected';sub=/connecting/.test(st)?'Hold on, finding your strap':'Tap Connect to see heart rate and zones'}
- else if(!sig){name='No signal';sub='Wet the strap contacts and tighten the strap'}
+ if(!HR.on){name=/connecting/.test(st)?st[0].toUpperCase()+st.slice(1):'Heart rate not connected';sub=/connecting/.test(st)?'Hold on, finding your '+hrWord():'Tap Connect: Wahoo strap or Galaxy Watch'}
+ else if(!sig){name='No signal';sub=hrFix()}
  else if(zi===-1){name='Zone 0 · below Zone 1';sub=`Zone 1 starts at ${z[0]} bpm`}
  else{name=ZN[zi];sub=zi<4?`${z[zi]}–${z[zi+1]} bpm · Zone ${zi+2} from ${z[zi+1]}`:`${z[4]}+ bpm`}
  const pos=b?Math.max(0,Math.min(100,(b-z[0])/(z[5]-z[0])*100)):null;
@@ -541,6 +541,10 @@ function hrSupport(){
  try{if(fp&&fp.allowsFeature&&!fp.allowsFeature('bluetooth'))return 'The Claude viewer this app runs in does not allow Bluetooth for pages. Pair the strap with your erg or the Wahoo app and type average and max HR on the wrap-up screen.'}catch(e){}
  return ''}
 let hrDev=null,hrTry=0,hrCh=null,hrRetryT=null;
+/* the Wahoo strap is the main sensor; a Galaxy Watch running the free "Heart for Bluetooth" app is the backup */
+const isWatchName=n=>/watch|galaxy|wear|heart for/i.test(n||'')&&!/tickr|wahoo/i.test(n||'');
+const hrWord=()=>HR.src==='watch'?'watch':'strap';
+const hrFix=()=>HR.src==='watch'?'Check Heart for Bluetooth is still running on the watch, and wear it snug, a finger above the wrist bone.':'Wet the strap contacts and tighten the strap.';
 /* one value handler and one disconnect listener per strap, so reconnects never double-count beats or start parallel retries */
 const hrOnVal=e=>{const v=e.target.value,f=v.getUint8(0);onHR(f&1?v.getUint16(1,true):v.getUint8(1))};
 function hrWatch(dev){if(dev&&!dev._hrw){dev._hrw=1;dev.addEventListener('gattserverdisconnected',hrLost)}}
@@ -548,11 +552,12 @@ async function hrAttach(dev){hrDev=dev;hrWatch(dev);clearTimeout(hrRetryT);
  const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService('heart_rate'),ch=await svc.getCharacteristic('heart_rate_measurement');
  if(hrCh)try{hrCh.removeEventListener('characteristicvaluechanged',hrOnVal)}catch(e){}
  hrCh=ch;ch.addEventListener('characteristicvaluechanged',hrOnVal);await ch.startNotifications();
+ HR.src=isWatchName(dev.name)?'watch':'strap';LS('trk-hrsrc',HR.src);try{if(dev.id)LS('trk-hrdev',dev.id)}catch(e){}
  HR.on=true;HR.t=Date.now();hrTry=0;document.querySelectorAll('.hrnag').forEach(e=>e.remove());$('#hrBtn').textContent='Connected';$('#zoneLbl').textContent=(dev.name||'Strap')+' connected';drawZbar();
  hrBattery(srv)}
 /* strap battery: warn early, a weak coin cell is a common cause of dropouts */
 async function hrBattery(srv){try{const c=await (await srv.getPrimaryService('battery_service')).getCharacteristic('battery_level'),v=(await c.readValue()).getUint8(0);HR.bat=v;
- if(v<=20&&!sessionStorage.getItem('hrbat')){sessionStorage.setItem('hrbat',1);toast(`Strap battery is at ${v}%. A weak battery makes the strap drop out: replace the CR2032 coin cell soon.`)}}catch(e){}}
+ if(v<=20&&!sessionStorage.getItem('hrbat')){sessionStorage.setItem('hrbat',1);toast(HR.src==='watch'?`Watch battery is at ${v}%. Charge it, or switch to the Wahoo strap: broadcasting heart rate drains the watch fast.`:`Strap battery is at ${v}%. A weak battery makes the strap drop out: replace the CR2032 coin cell soon.`)}}catch(e){}}
 function hrLost(){HR.on=false;$('#hrBtn').textContent='Reconnect';clearTimeout(hrRetryT);
  const live=!!hrTarget();if(live)hrDrop('lost');
  /* during a workout keep trying for as long as it takes; outside a workout give up after 6 tries */
@@ -562,16 +567,48 @@ function hrLost(){HR.on=false;$('#hrBtn').textContent='Reconnect';clearTimeout(h
 /* ---- dropout alert: banner + buzz + beep, and a phone notification when the app is in the background ---- */
 const hrAl={on:0,at:0,kind:'',n:0};
 function askNotif(){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+/* ---- pop-up reminders: this phone subscribes to web push; a scheduled GitHub Action in the data repo sends them ---- */
+const VAPID='BJyD_WjbZZnN6fDx2iWdvkE5AwVKoU7pWQWhIvlSkccJHLB9tVtaCM4fd-hkzGBFnBxwMsg29aoAk84RwFHwPNw';
+const PU=()=>{const p=P();if(!p.push||typeof p.push!=='object')p.push={};const u=p.push;u.subs=Array.isArray(u.subs)?u.subs:[];u.rem=Object.assign({weigh:{on:true,h:6},gym:{on:false,h:13}},u.rem||{});return u};
+const REM=[{k:'weigh',n:'Morning weigh-in',d:'every day, skipped once you have logged today'},{k:'gym',n:'Gym day',d:'Mon–Thu, skipped once today is done or skipped'}];
+let pushSt='';
+const u8=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+function pushSupport(){if(!('serviceWorker' in navigator)||!window.PushManager||!window.Notification)return 'This browser has no push notifications. Use Chrome on Android.';return ''}
+async function pushCheck(){try{if(pushSupport()){pushSt='na';return}if(Notification.permission==='denied'){pushSt='blocked';return}const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+ pushSt=sub&&PU().subs.some(x=>x.endpoint===sub.endpoint)?'on':'off';
+ if(sub&&pushSt==='off'&&Notification.permission==='granted'){pushSave(sub);pushSt='on'}}catch(e){pushSt='off'}}
+function pushSave(sub){const u=PU(),j=sub.toJSON(),dev=/Android/.test(navigator.userAgent)?'Android phone':/Windows|Mac|Linux/.test(navigator.userAgent)?'Computer':'Device';
+ u.subs=u.subs.filter(x=>x.endpoint!==j.endpoint).concat({endpoint:j.endpoint,keys:j.keys,dev,at:today()}).slice(-4);mark('profile')}
+async function pushOn(){const why=pushSupport();if(why){toast(why);return}
+ try{const perm=await Notification.requestPermission();if(perm!=='granted'){pushSt=perm==='denied'?'blocked':'off';render();toast('Notifications are not allowed for this site. Allow them in Chrome: ⋮ → Settings → Site settings → Notifications.');return}
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)});
+  pushSave(sub);pushSt='on';render();toast(GH().token?'Pop-up reminders are on for this phone.':'Pop-ups are on, but reminders are sent from your GitHub repo: set up sync below first.')}
+ catch(e){toast('Could not turn on pop-ups: '+(e&&e.message||e))}}
+async function pushOff(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){const u=PU();u.subs=u.subs.filter(x=>x.endpoint!==sub.endpoint);mark('profile');await sub.unsubscribe()}}catch(e){}pushSt='off';render()}
+async function pushTest(){try{if(Notification.permission!=='granted'){await pushOn();if(Notification.permission!=='granted')return}const reg=await navigator.serviceWorker.ready;
+ await reg.showNotification('Morning weigh-in',{body:'Step on the scale before breakfast, then tap here to log it. (This is a test.)',tag:'rem-test',renotify:true,requireInteraction:true,vibrate:[300,120,300,120,300],icon:'icon-192.png',badge:'icon-192.png',data:{url:'./#weigh'}})}catch(e){toast('Could not show a test pop-up: '+(e&&e.message||e))}}
+function vRemind(){const u=PU(),hrs=[];for(let h=5;h<=21;h++)hrs.push(h);
+ const st={on:'<span class="ok">On for this phone</span>',off:'Off on this phone',blocked:'<span class="no">Blocked</span>: allow notifications for this site in Chrome (⋮ → Settings → Site settings → Notifications)',na:esc(pushSupport()),'':'Checking…'}[pushSt];
+ return `<div class="sec" id="remind"><h2>Reminders</h2><div class="card">
+  <p class="muted" style="margin-top:0">Full pop-up notifications on your phone, also when the app is closed. Your GitHub repo sends them, so sync has to be set up.</p>
+  <p>Pop-ups: <b>${st}</b></p>
+  <div class="row">${pushSt==='on'?'<button type="button" class="ghost" id="pushOff">Turn off on this phone</button>':`<button type="button" class="pri" id="pushOn"${pushSt==='na'?' disabled':''}>Turn on pop-ups</button>`}<button type="button" class="ghost" id="pushTest" style="flex:0 0 auto">Test pop-up</button></div>
+  <ul class="list" style="margin-top:10px">${REM.map(r=>`<li><label class="t" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-rem="${r.k}" ${u.rem[r.k].on?'checked':''} style="width:22px;height:22px"><span>${esc(r.n)}<small>${esc(r.d)}</small></span></label><select data-remh="${r.k}" aria-label="${esc(r.n)} time">${hrs.map(h=>`<option value="${h}" ${+u.rem[r.k].h===h?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></li>`).join('')}</ul>
+  <p class="muted">Arrives a few minutes after the hour you pick (GitHub can be up to about 15 minutes late).</p>
+  <details><summary>Make sure it pops up on the screen</summary><ol class="tight"><li>Tap <b>Test pop-up</b>. It should drop down over whatever you're doing.</li><li>If it only shows as an icon in the status bar: long-press the notification → <b>Settings</b> (or Android Settings → Apps → Chrome → Notifications → find martijn1212.github.io) and turn on <b>Pop-up</b> / <b>Show as pop-up</b> and sound.</li><li>Android Settings → Apps → Chrome → Battery → <b>Unrestricted</b>, so Samsung's battery saver doesn't hold reminders back.</li><li>Installing the app on the home screen (Chrome ⋮ → Add to Home screen) gives the notifications the app's own name.</li></ol></details>
+ </div></div>`}
+function goHash(h){h=(h||'').replace(/^#/,'');if(h!=='weigh'||(W&&W.id!=='__preview'))return;if(W){delete S.logs.__preview;W=null;renderWO()}ui.tab='progress';render();setTimeout(()=>{const k=document.getElementById('wKg');if(k){k.scrollIntoView({block:'center'});k.focus()}},80);try{history.replaceState(null,'',location.pathname)}catch(e){}}
 async function hrNotify(title,body,close){try{if(!window.Notification||Notification.permission!=='granted')return;const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
  if(close){if(reg&&reg.getNotifications)(await reg.getNotifications({tag:'hr'})).forEach(n=>n.close());return}
  const o={body,tag:'hr',renotify:true,vibrate:[400,150,400,150,400],icon:'icon-192.png',badge:'icon-192.png'};if(reg)await reg.showNotification(title,o);else new Notification(title,o)}catch(e){}}
 function hrDrop(kind){if(hrAl.on){if(kind==='lost'&&hrAl.kind!=='lost'){hrAl.kind='lost';hrBanner()}return}
  Object.assign(hrAl,{on:1,at:Date.now(),kind,n:1});hrBanner();buzz([400,150,400,150,400]);beep(440,.25,3);
- hrNotify(kind==='lost'?'Heart-rate strap disconnected':'No heart-rate signal',kind==='lost'?'Trying to reconnect. Keep the app open and the phone near you.':'Wet the strap contacts and tighten the strap.')}
+ hrNotify(kind==='lost'?'Heart-rate '+hrWord()+' disconnected':'No heart-rate signal',kind==='lost'?'Trying to reconnect. Keep the app open and the phone near you.':hrFix())}
 function hrBack(){if(!hrAl.on)return;hrAl.on=0;$('#hrAlert').hidden=true;buzz(120);beep(880,.08,2);hrNotify('','',1);toast('♥ Heart rate is back. Recording continues.')}
 function hrBanner(){const b=$('#hrAlert');b.hidden=false;const lost=hrAl.kind==='lost';
- $('#hrAlT').textContent=lost?'Strap disconnected':'No heart-rate signal';
- $('#hrAlS').textContent=lost?'Reconnecting by itself. Keep this app open and the phone close to you.':'The strap is connected but sends nothing. Wet the contacts and tighten the strap.'}
+ $('#hrAlT').textContent=lost?(HR.src==='watch'?'Watch disconnected':'Strap disconnected'):'No heart-rate signal';
+ $('#hrAlS').textContent=lost?'Reconnecting by itself. Keep this app open and the phone close to you.'+(HR.src==='watch'?' Check Heart for Bluetooth is still running on the watch.':''):'The '+hrWord()+' is connected but sends nothing. '+hrFix()}
 $('#hrAlX').addEventListener('click',()=>{$('#hrAlert').hidden=true});
 $('#hrAlR').addEventListener('click',()=>{if(HR.on&&hrDev){try{hrDev.gatt.disconnect()}catch(e){}}else{hrTry=0;connectHR()}});
 /* watchdog: catches silent dropouts (connected but no data) and forces a fresh connection; repeats the alert while it lasts */
@@ -586,10 +623,10 @@ async function connectHR(){
  const why=hrSupport();if(why){hrHelp(why);return}
  if(HR.on)return;
  if(hrDev){try{hrTry=0;$('#zoneLbl').textContent='connecting…';await hrAttach(hrDev);return}catch(e){}}
- try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'}],optionalServices:['heart_rate','battery_service']});
+ try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'},{namePrefix:'Galaxy'}],optionalServices:['heart_rate','battery_service']});
   $('#zoneLbl').textContent='connecting…';await hrAttach(dev)
- }catch(e){const n=e&&e.name;$('#hrBtn').textContent='Connect Wahoo';hrHelp(n==='NotFoundError'?'No strap chosen or Bluetooth is off. Wet the strap contacts, put it on, turn on Bluetooth and try again.':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
-async function hrAuto(){try{if(hrSupport()||!navigator.bluetooth.getDevices)return;const ds=await navigator.bluetooth.getDevices();const d=ds.find(x=>/tickr|wahoo/i.test(x.name||''))||ds[0];if(!d)return;$('#zoneLbl').textContent='reconnecting…';await hrAttach(d)}catch(e){if(!HR.on)$('#zoneLbl').textContent='not connected'}}
+ }catch(e){const n=e&&e.name;$('#hrBtn').textContent='Connect HR';hrHelp(n==='NotFoundError'?'Nothing chosen or Bluetooth is off. Strap: wet the contacts and put it on. Watch: open Heart for Bluetooth and tap Start. Then try again.':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
+async function hrAuto(){try{if(hrSupport()||!navigator.bluetooth.getDevices)return;const ds=await navigator.bluetooth.getDevices();const last=LS('trk-hrdev'),d=ds.find(x=>last&&x.id===last)||ds.find(x=>/tickr|wahoo/i.test(x.name||''))||ds[0];if(!d)return;$('#zoneLbl').textContent='reconnecting…';await hrAttach(d)}catch(e){if(!HR.on)$('#zoneLbl').textContent='not connected'}}
 $('#hrBtn').addEventListener('click',connectHR);
 
 /* ================= TIMER ================= */
@@ -702,7 +739,7 @@ function latestWeight(){const w=P().weights.slice().sort((a,b)=>a.d<b.d?-1:1);re
 
 function finish(l){
  const p=P(),c=ctx(l),ch=[];l.status='done';l.end=new Date().toISOString();l.date=l.date||today();
- if(HR.n&&HR.wid===l.id){if(!l.hr.avg)l.hr.avg=Math.round(HR.sum/HR.n);if(!l.hr.max)l.hr.max=HR.max;l.hr.zsec=HR.zsec.map(Math.round);l.hr.z0=Math.round(HR.z0||0);l.hr.trace=HR.tr.slice();l.hr.auto=true}hrReset(null);
+ if(HR.n&&HR.wid===l.id){if(!l.hr.avg)l.hr.avg=Math.round(HR.sum/HR.n);if(!l.hr.max)l.hr.max=HR.max;l.hr.zsec=HR.zsec.map(Math.round);l.hr.z0=Math.round(HR.z0||0);l.hr.trace=HR.tr.slice();l.hr.auto=true;l.hr.src=HR.src}hrReset(null);
  if(isGym(l.tpl)){
   l.missed=exList(l.tpl,c).filter(id=>EX[id].t==='main').some(id=>(l.sets[exKey(id,l)]||[]).some(s=>s&&+s.r>0&&+s.r<REPS.main[c.phase][0]));
   const g=doneGym(),recent=logsArr().filter(x=>x.status==='done'&&isGym(x.tpl)).sort((a,b)=>String(b.end).localeCompare(String(a.end))).slice(0,3);
@@ -737,7 +774,7 @@ function slides(l){const c=ctx(l),s=[{k:'ready'}];
 function cardioText(l){const m=l.mode||'erg',M=MODES[m],ph=P().phase||0;if(l.tpl==='LONG')return `${P().cardio[m]||M.def} min steady in Zone 2. ${M.detail[0].toUpperCase()+M.detail.slice(1)}.`;return M.tempo[ph]}
 function seg(name,val,opts){return `<div class="seg">${opts.map((o,i)=>`<button type="button" data-ready="${name}" data-v="${i+1}" aria-pressed="${val===i+1}">${o}</button>`).join('')}</div>`}
 function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
- if(sl.k==='ready'){let h=`<div class="kick">${esc(fmtD(l.date))}</div><h2>${esc(T.name)}</h2>${HR.on?'':`<div class="note hrnag"><b>♥ Heart-rate strap not connected.</b> Wet the contacts, put the strap on, then connect so this workout's heart rate and zones get logged.<div style="margin-top:8px"><button type="button" class="btn-hr sm" data-hrconnect="1">Connect Wahoo</button></div></div>`}`;
+ if(sl.k==='ready'){let h=`<div class="kick">${esc(fmtD(l.date))}</div><h2>${esc(T.name)}</h2>${HR.on?'':`<div class="note hrnag"><b>♥ Heart rate not connected.</b> Wet the contacts and put the strap on (forgot it? start Heart for Bluetooth on your watch), then connect so this workout's heart rate and zones get logged.<div style="margin-top:8px"><button type="button" class="btn-hr sm" data-hrconnect="1">Connect HR</button></div></div>`}`;
   if(!isGym(l.tpl))h+=`<p class="muted" style="margin-top:12px">Choose today's cardio</p><div class="chips">${Object.keys(MODES).map(m=>`<button type="button" class="chip" data-mode="${m}" aria-pressed="${(l.mode||'erg')===m}">${MODES[m].n}</button>`).join('')}</div><div class="card"><b>${esc(cardioText(l))}</b></div>`;
   h+=`<div class="sec"><h2 style="font-size:20px">How do you feel?</h2>
   <p class="muted">Sleep last night</p>${seg('sleep',l.ready.sleep,['Poor','OK','Good'])}
@@ -796,7 +833,7 @@ wo.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!W)ret
  if(t.dataset.wo==='ov'){openSheet({k:'ov',lid:l.id,live:1});return}
  if(t.dataset.hist){openSheet({k:'hist',id:t.dataset.hist,lid:l.id});return}
  if(t.dataset.wo==='prev'){W.i--;renderWO();wo.scrollTop=0;return}
- if(t.dataset.wo==='next'){if(sl.k==='ready'&&!HR.on&&l.id!=='__preview'&&!hrSupport())toast('Heads up: your heart-rate strap is not connected, so this workout logs no heart rate. Tap Connect in the green bar at the top.');if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}
+ if(t.dataset.wo==='next'){if(sl.k==='ready'&&!HR.on&&l.id!=='__preview'&&!hrSupport())toast('Heads up: no heart-rate strap or watch is connected, so this workout logs no heart rate. Tap Connect in the green bar at the top.');if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}
   if(W.i===ss.length-1){if(l.status==='done'){if(W.id==='__preview')delete S.logs.__preview;W=null;renderWO();render();return}finish(l);renderWO();wo.scrollTop=0;return}
   W.i++;renderWO();wo.scrollTop=0;return}
  if(t.dataset.ready){l.ready[t.dataset.ready]=+t.dataset.v;sv();renderWO();return}
@@ -882,6 +919,7 @@ function vProgress(){
  <div class="sec"><h2>Strength</h2><p class="muted">Estimated 1-rep max from your best set. You never need to test a real max.</p><div class="card scroll"><table><thead><tr><th>Lift</th><th>Best set</th><th>Est. max</th></tr></thead><tbody>${lifts.map(x=>`<tr><td>${esc(EX[x.id].n)}</td><td class="n">${x.b?esc(x.bk)+' × '+esc(x.br):'–'}</td><td class="n">${x.b?Math.round(x.b)+' kg':'–'}</td></tr>`).join('')}</tbody></table></div></div>
  ${exHistList()}
  <div class="sec"><h2>Session history</h2><div class="card">${L.length?`<ul class="list">${L.sort((a,b)=>a.date<b.date?1:-1).slice(0,12).map(l=>`<li><span class="t">${esc(fmtD(l.date))} · ${esc(tplName(l.tpl))}${l.mode&&!isGym(l.tpl)?' · '+MODES[l.mode].n:''}<small>${l.hr&&l.hr.rpe?'effort '+esc(l.hr.rpe)+'/10':''}${l.hr&&l.hr.avg?' · HR '+esc(l.hr.avg):''}${l.notes?' · '+esc(l.notes):''}</small></span><button type="button" class="ghost sm" data-open="${esc(l.id)}">View</button></li>`).join('')}</ul>`:'<p class="muted">Your finished sessions will show here.</p>'}</div></div>
+ ${vRemind()}
  <div class="sec" id="sync"><h2>Sync and coach</h2><div class="card">
   <p class="muted" style="margin-top:0">Your log is saved on this phone and in your private GitHub repo, where your coach reads it every night.</p>
   <label class="f">Repository<input id="ghRepo" autocomplete="off" autocapitalize="off" value="${esc(GH().repo||'Martijn1212/training-data')}"></label>
@@ -951,13 +989,18 @@ function vGuide(){const z=zones();
  <li><b>Nightly coach</b>: each night Claude reads your logs, notes and meal feedback, and can adjust weights, calories and recipes. Look for "Coach update" on the Today screen.</li></ul></div>
  <div class="sec"><h2>Your heart-rate zones</h2><p class="muted">Max ${hrMax()} bpm ${P().hrmax?'(yours)':'(estimated)'}, resting ${P().rhr} bpm. Change them under Progress → Settings.</p>
  <div class="card scroll"><table><thead><tr><th>Zone</th><th>bpm</th><th>Use</th></tr></thead><tbody><tr><td><span class="zchip" style="background:${Z0C}"></span>Zone 0 · below Zone 1</td><td class="n">&lt; ${z[0]}</td><td>Rest between sets, very easy</td></tr>${ZN.map((n,i)=>`<tr><td><span class="zchip" style="background:${ZC[i]}"></span>${n}</td><td class="n">${z[i]}–${z[i+1]}</td><td>${['Warm-up, cool-down','Long steady sessions. You can talk in sentences','Sunday tempo. Short phrases','Wednesday intervals','End of a 2K test'][i]}</td></tr>`).join('')}</tbody></table></div></div>
- <div class="sec" id="hrhelp"><h2>Connecting your Wahoo strap</h2>
- <div class="note">On this device: <b>${esc(hrSupport()||'Bluetooth looks available. Tap Connect Wahoo at the top.')}</b></div>
- <ol class="tight"><li>Wet the strap's contacts and put it on: the TICKR only shows up when it feels a heartbeat.</li><li>If it doesn't appear, disconnect it in the Wahoo app or other apps first.</li><li>Tap <b>Connect Wahoo</b> and pick the TICKR. If the connection drops during a workout, the phone buzzes, beeps and shows a red alert (also as a notification when the app is in the background, if you allow notifications), and the app keeps reconnecting by itself.</li></ol>
+ <div class="sec" id="hrhelp"><h2>Connecting heart rate</h2>
+ <div class="note">On this device: <b>${esc(hrSupport()||'Bluetooth looks available. Tap Connect HR at the top.')}</b></div>
+ <ol class="tight"><li>Wet the strap's contacts and put it on: the TICKR only shows up when it feels a heartbeat.</li><li>If it doesn't appear, disconnect it in the Wahoo app or other apps first.</li><li>Tap <b>Connect HR</b> and pick the TICKR. If the connection drops during a workout, the phone buzzes, beeps and shows a red alert (also as a notification when the app is in the background, if you allow notifications), and the app keeps reconnecting by itself.</li></ol>
  <p><b>Avoiding dropouts:</b></p><ul class="tight"><li>Keep the app open on screen during the workout; the screen stays on by itself. Switching to other apps for long can make Android pause Bluetooth for the page.</li><li>Keep the phone within a few metres: on the bench or in your pocket, not in the locker or on the other side of the gym.</li><li>Android: Settings → Apps → Chrome → Battery → <b>Unrestricted</b>, so battery saving doesn't cut the connection. Turn off power-saving mode while training.</li><li>Close the Wahoo app and disconnect the strap from the erg or other devices before connecting here.</li><li>Wet the contacts and wear the strap snug, just under the chest muscles. Dry contacts give "No signal".</li><li>The app warns when the strap battery is 20% or lower. Replace the CR2032 coin cell then.</li></ul>
  <p><b>Which browser:</b> Chrome or Edge on Android, Windows or Mac. Not Samsung Internet. iPhone browsers have no Bluetooth for web pages.</p>
  <p><b>On the erg:</b> a Concept2 PM5 pairs with the TICKR directly and shows HR next to your split.</p>
  <p><b>Backup:</b> record in the Wahoo app, then type average and max HR on the wrap-up screen.</p></div>
+ <div class="sec" id="watchhelp"><h2>Forgot the strap? Use your Galaxy Watch 4</h2>
+ <p class="muted">The watch doesn't share heart rate over Bluetooth by itself. The free app <b>Heart for Bluetooth</b> makes it act like a chest strap, so this app connects to it the same way. The Wahoo strap stays more accurate for intervals, so use the watch as the backup.</p>
+ <p><b>Once, on the watch:</b></p><ol class="tight"><li>Open the Play Store on the watch, search <b>Heart for Bluetooth</b> and install it (free, Galaxy Watch 4 is supported).</li><li>Open it and allow the sensor and Bluetooth permissions.</li></ol>
+ <p><b>Each workout:</b></p><ol class="tight"><li>On the watch, open Heart for Bluetooth and tap <b>Start</b>.</li><li>In this app tap <b>Connect HR</b> and pick the watch (something like "Galaxy Watch4"). The first time, use the Connect button; after that it reconnects by itself.</li><li>Wear the watch snug, a finger above the wrist bone. Loose watches read low or jumpy during lifts.</li><li>After the workout, tap Stop in Heart for Bluetooth: broadcasting uses a lot of watch battery.</li></ol>
+ <p class="muted">Doesn't show up? Close other apps that use the watch's heart rate (Samsung Health workout), turn the phone's Bluetooth off and on, and check the app's own troubleshooting page. Sessions recorded with the watch are marked so your coach knows the numbers came from the wrist.</p></div>
  <div class="sec"><h2>Using it like an app</h2><ul class="tight"><li>Your open workout, the step you're on, ticked sets, heart-rate data and a running timer are saved on every tap. Leave for a video or a message and you come back to the same spot, even if the page reloads.</li><li>Timers run on the clock, so they stay right in the background. They beep and buzz when the app is on screen.</li><li>The screen stays on during a workout where the browser allows it.</li><li>Home screen: in Chrome tap ⋮ → Add to Home screen (or Install app). It then opens full screen like a normal app and works offline; it syncs when you're back online.</li></ul></div>
  <div class="sec"><h2>Looking after the elbow</h2><ul class="tight">
  <li>All pressing uses palms-facing grips, elbows about 45°, 10–15 reps, never to failure.</li>
@@ -1091,6 +1134,7 @@ view.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
  else if(t.id==='ghSave'){const repo=$('#ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$|\/$/g,''),tok=$('#ghTok').value.trim()||GH().token;if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok){$('#ghMsg').textContent='Fill in the repository as name/repo and paste the token.';return}LS('trk-gh',{repo,token:tok});$('#ghMsg').textContent='Syncing…';sync().then(()=>{loadCoach();render()})}
  else if(t.id==='ghOff'){LS('trk-gh',null);mode='local';render();setSave()}
  else if('gosync' in ds){ui.tab='progress';render();setTimeout(()=>document.getElementById('sync')?.scrollIntoView(),50)}
+ else if(t.id==='pushOn')pushOn();else if(t.id==='pushOff')pushOff();else if(t.id==='pushTest')pushTest();
  else if(t.id==='wAdd'){const d=$('#wDate').value,kg=parseFloat(String($('#wKg').value).replace(',','.'));if(!d||!(kg>30&&kg<250)){$('#wKg').focus();return}p.weights=p.weights.filter(x=>x.d!==d).concat({d,kg:r1(kg)});mark('profile');render()}
  else if(ds.delw){p.weights=p.weights.filter(x=>x.d!==ds.delw);mark('profile');render()}
  else if(ds.fw){ui.foodWeek=addDays(ui.foodWeek,+ds.fw);render()}
@@ -1103,7 +1147,7 @@ view.addEventListener('input',e=>{const t=e.target,ds=t.dataset;
  if(ds.prof){P()[ds.prof]=t.value;mark('profile')}
  else if(ds.fbnote){const w=weekDoc(ui.foodWeek);w.fb=w.fb||{};w.fb[ds.fbnote]=Object.assign(w.fb[ds.fbnote]||{},{note:t.value});w.updatedAt=new Date().toISOString();mark('meal:'+ui.foodWeek)}
  else if(t.id==='skNote'&&ui.skip)ui.skip.note=t.value});
-view.addEventListener('change',e=>{const t=e.target;if(t.dataset.pick){const w=weekDoc(ui.foodWeek);w.picks[t.dataset.pick]=t.value;w.updatedAt=new Date().toISOString();mark('meal:'+ui.foodWeek);render()}else if(t.dataset.prof==='start')render()});
+view.addEventListener('change',e=>{const t=e.target;if(t.dataset.rem||t.dataset.remh){const u=PU(),k=t.dataset.rem||t.dataset.remh;u.rem[k]=Object.assign({},u.rem[k],t.dataset.rem?{on:t.checked}:{h:+t.value});mark('profile');return}if(t.dataset.pick){const w=weekDoc(ui.foodWeek);w.picks[t.dataset.pick]=t.value;w.updatedAt=new Date().toISOString();mark('meal:'+ui.foodWeek);render()}else if(t.dataset.prof==='start')render()});
 /* preview logs never save */
 const _mark=mark;mark=function(id){if(id==='log:__preview')return;_mark(id)};
 const _finish=finish;finish=function(l){if(l.id==='__preview'){l.status='done';l.changes=['This was a preview. Nothing was saved.'];return}_finish(l)};
@@ -1115,7 +1159,8 @@ if(S.profile.start<'2026-12-07'&&!logsArr().some(l=>l.status==='done'))S.profile
  const hs=LS('trk-hr');if(hs&&hs.wid&&S.logs[hs.wid]&&S.logs[hs.wid].status==='active')Object.assign(HR,{wid:hs.wid,zsec:hs.zsec||[0,0,0,0,0],z0:hs.z0||0,sum:hs.sum||0,n:hs.n||0,max:hs.max||0,tr:hs.tr||[]});drawZbar()}
 render();if(W)renderWO();if(T)runT();hrAuto();setSave();sync().then(loadCoach);
 setInterval(()=>{if(!document.hidden){sync();loadCoach()}},180000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)goHash(e.data.go)})}
+pushCheck().then(()=>{if(ui.tab==='progress')render()});if(location.hash)goHash(location.hash);window.addEventListener('hashchange',()=>goHash(location.hash));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){lsSave();saveSess();if(dirty.size){clearTimeout(tmr);flush()}}else{if(T)runT();if(W)wake();sync().then(loadCoach);if(!HR.on&&hrDev){hrTry=0;hrAttach(hrDev).catch(hrLost)}}});
 window.addEventListener('pagehide',()=>{lsSave();saveSess()});
 document.addEventListener('click',e=>{if(e.target.closest('a.vid')){lsSave();saveSess();if(dirty.size){clearTimeout(tmr);flush()}}},true);
