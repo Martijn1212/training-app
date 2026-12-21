@@ -421,6 +421,16 @@ const MODES={
  run:{n:'Run',cap:50,def:25,detail:'easy pace; walk 1 min every 10 min if your calves or shins complain',wu:[['Brisk walk','5 min',300,''],['Leg swings + ankle circles','10 each side',0,'running dynamic warm up'],['4 × 15 s strides','Relaxed and quick, walk back',0,'running strides how to']],tempo:['20–25 min easy run, Zone 2','5 × 3 min Zone 3, 2 min jog between','3 × 6 min Zone 3, 2 min jog']}
 };
 const CARDIO_CD=[['Very easy','5 min, Zone 1',300,''],['Hamstring, hip flexor, calf and lat stretches','45 s each',0,'post run stretch routine']];
+/* long session: extra core after the endurance block, extra stretching in the cool-down */
+const XCORE={
+ A:[['Pallof press','3 × 10 per side',0,'pallof press form'],['Hanging knee raise','3 × 10–12',0,'hanging knee raise form'],['Back extension','2 × 12, slow, squeeze glutes at the top',0,'45 degree back extension form']],
+ B:[['Dead bug','3 × 8 per side',0,'dead bug exercise form'],['Side plank','3 × 30–45 s per side',40,'side plank form'],['Back extension','2 × 12, slow, squeeze glutes at the top',0,'45 degree back extension form']],
+ C:[['Dead bug','3 × 8 per side',0,'dead bug exercise form'],['Side plank','3 × 30–45 s per side',40,'side plank form'],['Bird dog','3 × 8 per side, 2 s hold',0,'bird dog exercise']],
+ D:[['Pallof press','3 × 10 per side',0,'pallof press form'],['Plank','3 × 40–60 s, ribs down, squeeze glutes',50,'plank form'],['Single-leg glute bridge','2 × 12 per side',0,'single leg glute bridge']]};
+const XCD={
+ low:[['90/90 hip switches','8 slow switches per side',0,'90 90 hip switch mobility'],['Pigeon stretch','60 s per side',120,'pigeon stretch'],['Frog stretch','Inner thighs, 60 s, rock gently',60,'frog stretch adductors'],['Calf stretch','Against a wall or on a step, 45 s per side, knee straight then bent',180,'calf stretch wall']],
+ up:[['Thoracic open book','8 per side, follow your hand with your eyes',0,'thoracic open book stretch'],['Cross-body shoulder stretch','45 s per side',90,'cross body shoulder stretch'],['Pigeon stretch','60 s per side',120,'pigeon stretch'],['Neck and upper-trap stretch','30 s per side, gentle',60,'upper trap stretch']]};
+Object.assign(IMG,{'Back extension':'Hyperextensions_Back_Extensions','Single-leg glute bridge':'Single_Leg_Glute_Bridge','Pigeon stretch':'IT_Band_and_Glute_Stretch','Plank':'Side_Bridge'});
 const PAIN={elbow:{ex:['dbp','idb','lmp','fly','pdn'],f:.8,skip:['pdn']},shoulder:{ex:['lmp','lat','dbp','idb','fly','apu','pd'],f:.8,skip:['lmp']},knee:{ex:['sq','bss','step','lext','lp'],f:.7,skip:['step']},back:{ex:['dl','sq','rdl','dbrow','ht'],f:.6,skip:[]},other:{ex:[],f:1,skip:[]}};
 
 /* ================= RECIPES ================= */
@@ -681,7 +691,7 @@ function schedule(n){
 function readyScore(l){const r=l.ready||{};return (r.sleep||2)+(r.energy||2)+(r.sore||2)}
 function ctx(l){const p=P(),pain=p.pain&&p.pain.left>0?p.pain:null;
  const light=l.variant==='light'||readyScore(l)<=4;
- return {phase:p.phase||0,first:doneGym()<4,deload:p.deloadLeft>0,light,comeback:p.comeback>0,pain,express:l.variant==='express',painOnly:l.variant==='pain'}}
+ return {phase:p.phase||0,first:doneGym()<4,deload:p.deloadLeft>0,light,comeback:p.comeback>0,pain,express:l.variant==='express',long:l.variant==='long',painOnly:l.variant==='pain'}}
 function nSets(t,c){let n=SETS[t][c.phase];if(c.first)n=2;if(c.deload||c.light||c.comeback)n=Math.max(2,n-1);return n}
 function exList(tpl,c){let ex=TPL[tpl].ex.slice();if(c.pain)ex=ex.filter(id=>!PAIN[c.pain.area].skip.includes(id));if(c.express)ex=ex.slice(0,3);return ex}
 const exKey=(id,l)=>{const a=altOf(id,l);return a?id+'~'+a.k:id};
@@ -767,10 +777,16 @@ function slides(l){const c=ctx(l),s=[{k:'ready'}];
  if(isGym(l.tpl)){const T=TPL[l.tpl],wu=WU[T.wu];
   (c.express?[wu[0],wu[wu.length-1]]:wu).forEach((it,i)=>s.push({k:'item',g:'wu',i,it,sec:'Warm-up'}));
   exList(l.tpl,c).forEach(id=>s.push({k:'ex',id}));
-  if(!c.express){T.core.forEach((it,i)=>s.push({k:'item',g:'core',i,it,sec:'Core'}));s.push({k:'fin'})}
-  (c.express?CD.slice(1,4):CD).forEach((it,i)=>s.push({k:'item',g:'cd',i,it,sec:'Cool-down'}))}
+  if(!c.express)T.core.forEach((it,i)=>s.push({k:'item',g:'core',i,it,sec:'Core'}));s.push({k:'fin'});
+  if(c.long)XCORE[l.tpl].forEach((it,i)=>s.push({k:'item',g:'xcore',i,it,sec:'Extra core'}));
+  (c.express?CD.slice(1,4):CD).forEach((it,i)=>s.push({k:'item',g:'cd',i,it,sec:'Cool-down'}));
+  if(c.long)XCD[T.wu].forEach((it,i)=>s.push({k:'item',g:'xcd',i,it,sec:'Extra stretching'}))}
  else{MODES[l.mode||'erg'].wu.forEach((it,i)=>s.push({k:'item',g:'wu',i,it,sec:'Warm-up'}));s.push({k:'cardio'});CARDIO_CD.forEach((it,i)=>s.push({k:'item',g:'cd',i,it,sec:'Cool-down'}))}
  s.push({k:'review'});return s}
+const ENDM=['erg','bike','run'];
+function endMode(l){const e=l.end||{};return e.mode||(l.tpl==='C'?'erg':P().mode)||'erg'}
+function endTxt(l){const e=l.end||{},m=endMode(l);if(e.skip&&!e.min)return 'Skipped';if(!e.min&&!e.dist)return '';return [m==='run'?'Treadmill':MODES[m].n,e.min?e.min+' min':'',e.dist?e.dist+(m==='erg'?' m':' km'):'',e.pace?e.pace+(m==='erg'?' /500 m':m==='run'?' /km':' km/h'):''].filter(Boolean).join(' · ')}
+function lenSeg(l){const lg=l.variant==='long';return `<div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-len="normal" aria-pressed="${!lg}">Normal<small style="display:block;font-weight:400;font-size:12px">75–90 min</small></button><button type="button" data-len="long" aria-pressed="${lg}">Long<small style="display:block;font-weight:400;font-size:12px">+ core and stretching</small></button></div>`}
 function cardioText(l){const m=l.mode||'erg',M=MODES[m],ph=P().phase||0;if(l.tpl==='LONG')return `${P().cardio[m]||M.def} min steady in Zone 2. ${M.detail[0].toUpperCase()+M.detail.slice(1)}.`;return M.tempo[ph]}
 function seg(name,val,opts){return `<div class="seg">${opts.map((o,i)=>`<button type="button" data-ready="${name}" data-v="${i+1}" aria-pressed="${val===i+1}">${o}</button>`).join('')}</div>`}
 function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
@@ -780,7 +796,8 @@ function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
   <p class="muted">Sleep last night</p>${seg('sleep',l.ready.sleep,['Poor','OK','Good'])}
   <p class="muted" style="margin-top:10px">Energy</p>${seg('energy',l.ready.energy,['Low','OK','High'])}
   <p class="muted" style="margin-top:10px">Muscles</p>${seg('sore',l.ready.sore,['Very sore','A bit sore','Fresh'])}</div>`;
-  const notes=[];if(c.light)notes.push('Light day: one set fewer and 10% lighter. Still worth doing.');if(c.deload)notes.push(`Deload: ${P().deloadLeft} lighter session${P().deloadLeft>1?'s':''} left.`);if(c.comeback)notes.push('Coming back from being sick: a little easier today.');if(c.pain)notes.push(`${c.pain.area[0].toUpperCase()+c.pain.area.slice(1)} pain mode: affected exercises are lighter or left out. Stop any set that goes above 3/10.`);if(c.express)notes.push('Express version: warm-up, first 3 exercises, short stretch. About 45 min.');if(c.first)notes.push('First sessions: 2 sets each while you find your weights.');
+  if(isGym(l.tpl)&&(l.variant==='normal'||l.variant==='long'||!l.variant))h+=`<div class="sec"><h2 style="font-size:20px">Session length</h2>${lenSeg(l)}</div>`;
+  const notes=[];if(c.long)notes.push('Long session: after the endurance block you get 3 extra core exercises, and 4 extra stretches after the cool-down. About 20 min more.');if(c.light)notes.push('Light day: one set fewer and 10% lighter. Still worth doing.');if(c.deload)notes.push(`Deload: ${P().deloadLeft} lighter session${P().deloadLeft>1?'s':''} left.`);if(c.comeback)notes.push('Coming back from being sick: a little easier today.');if(c.pain)notes.push(`${c.pain.area[0].toUpperCase()+c.pain.area.slice(1)} pain mode: affected exercises are lighter or left out. Stop any set that goes above 3/10.`);if(c.express)notes.push('Express version: warm-up, first 3 exercises, short stretch. About 45 min.');if(c.first)notes.push('First sessions: 2 sets each while you find your weights.');
   h+=notes.map(n=>`<div class="note">${esc(n)}</div>`).join('');
   if(isGym(l.tpl))h+=`<div class="sec"><h2 style="font-size:20px">Today's exercises</h2>${muscleMap(exList(l.tpl,c))}<div class="card"><ul class="list">${exList(l.tpl,c).map(id=>{const e=EX[id],r=rec(id,l);return `<li><span class="t">${esc(e.n)}<small>${nSets(e.t,c)} × ${r.rr}${e.t==='carry'?' m':''} · ${esc(e.m.split(' · ')[0])}</small></span><b class="n" style="white-space:nowrap">${r.kg!=null?r.kg+' kg':'–'}</b></li>`}).join('')}</ul></div></div>`;
   return h}
@@ -802,7 +819,13 @@ function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
   <div class="row" style="margin-top:6px"><a class="vid" href="${yt(sw?name+' form':e.q)}" target="_blank" rel="noopener">Watch how</a><button type="button" class="ghost sm" data-hist="${id}" style="flex:0 0 auto;margin-top:10px">History</button><button type="button" class="ghost sm" data-swapmenu="${id}" aria-expanded="${SWP===id}" style="flex:0 0 auto;margin-top:10px">${sw?'Swapped · change':'Machine busy? Swap'}</button></div>
   ${SWP===id?swapMenu(id,l):''}
   <label class="f" style="margin-top:14px">Your notes on this machine / exercise <span class="muted">(shown again next time)</span><textarea data-exnote="${id}" placeholder="Seat height, grip, how it felt…">${esc((l.meta[id]||{}).note??'')}</textarea></label>${exNotes(id,l)}`}
- if(sl.k==='fin'){const z=zones();return `<div class="kick">Finisher</div><h2>${esc(T.fin[c.phase])}</h2><p class="muted" style="margin-top:10px">Zone 2 is ${z[1]}–${z[2]} bpm, Zone 4 is ${z[3]}–${z[4]}. Skip it on a light day if you're out of time.</p>${planBtn(l)}<div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>`}
+ if(sl.k==='fin'){const z=zones(),en=l.end||{},m=endMode(l),M=MODES[m],ex=c.express||c.light;
+  return `<div class="kick">Endurance · optional</div><h2>${esc(T.fin[c.phase])}</h2><p class="muted" style="margin-top:10px">Zone 2 is ${z[1]}–${z[2]} bpm${l.tpl==='C'?`, Zone 4 is ${z[3]}–${z[4]}`:''}. ${ex?'Short on time or a light day: fine to skip it.':'Do it if you have the time and energy, skip it if not.'}</p>
+  <p class="muted" style="margin-top:12px">What do you use?</p><div class="chips">${ENDM.map(k=>`<button type="button" class="chip" data-emode="${k}" aria-pressed="${m===k}">${k==='run'?'Treadmill':MODES[k].n}</button>`).join('')}</div>
+  ${planBtn(l)}<div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>
+  <div class="card grid2">${[['min','Minutes','numeric'],['dist',m==='erg'?'Distance (m)':'Distance (km)','decimal'],['pace',m==='erg'?'Avg split /500 m':m==='run'?'Avg pace /km':'Avg speed km/h','text'],['cad',m==='run'?'Incline %':m==='erg'?'Avg strokes/min':'Avg rpm','text']].map(([f,lb,im])=>`<label class="f">${lb}<input inputmode="${im}" data-end="${f}" value="${esc(en[f]??'')}"></label>`).join('')}</div>
+  ${!c.express&&(l.variant==='normal'||l.variant==='long'||!l.variant)?`<p class="muted" style="margin-top:14px">Feeling good? Make it a long session: extra core and stretching after this.</p>${lenSeg(l)}`:''}
+  <button type="button" class="ghost wide" data-eskip="1" aria-pressed="${!!en.skip}" style="margin-top:8px">${en.skip?'Skipped today ✓ (tap to undo)':'Skip endurance today'}</button>`}
  if(sl.k==='cardio'){const z=zones(),M=MODES[l.mode||'erg'],cg=l.cardio||{};
   return `<div class="kick">${M.n} · main piece</div><h2>${esc(cardioText(l))}</h2><p class="muted" style="margin-top:10px">Let heart rate set the pace: Zone 2 is ${z[1]}–${z[2]} bpm, Zone 3 is ${z[2]}–${z[3]}.</p>${planBtn(l)}
   <div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>
@@ -821,7 +844,7 @@ async function wake(){try{if(!W||wl||!navigator.wakeLock||document.hidden)return
 function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
 function renderWO(){const wo=$('#wo');saveSess();if(!W){wo.hidden=true;document.body.style.overflow='';unwake();return}
  const l=S.logs[W.id];if(!l){W=null;renderWO();return}const ss=slides(l);W.i=Math.max(0,Math.min(W.i,ss.length-1));const sl=ss[W.i],last=W.i===ss.length-1;
- let nextLbl='Next';if(sl.k==='item')nextLbl='Done, next';if(sl.k==='ready')nextLbl="Let's go";if(last)nextLbl=l.status==='done'?'Back to today':'Finish session';
+ let nextLbl='Next';if(sl.k==='item')nextLbl='Done, next';if(sl.k==='fin'&&!endTxt(l))nextLbl='Skip, next';if(sl.k==='ready')nextLbl="Let's go";if(last)nextLbl=l.status==='done'?'Back to today':'Finish session';
  wo.innerHTML=`<div class="wohead pad"><div class="wrap"><div class="row"><button type="button" data-wo="close" aria-label="Close workout">Close</button><div style="flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(TPL[l.tpl].name)}</div><button type="button" data-wo="ov">Overview</button><div style="flex:0 0 auto;font-variant-numeric:tabular-nums">${W.i+1}/${ss.length}</div></div><div class="prog"><i style="width:${(W.i+1)/ss.length*100}%"></i></div><div class="hrsx">${hrStrip()}</div></div></div>
  <div class="pad"><div class="wrap slide" id="slide">${vSlide(l,sl)}</div></div>
  <div class="wofoot pad"><div class="row"><button type="button" class="ghost" data-wo="prev" ${W.i?'':'disabled'}>Back</button><button type="button" class="pri" data-wo="next">${nextLbl}</button></div></div>`;
@@ -833,11 +856,14 @@ wo.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!W)ret
  if(t.dataset.wo==='ov'){openSheet({k:'ov',lid:l.id,live:1});return}
  if(t.dataset.hist){openSheet({k:'hist',id:t.dataset.hist,lid:l.id});return}
  if(t.dataset.wo==='prev'){W.i--;renderWO();wo.scrollTop=0;return}
- if(t.dataset.wo==='next'){if(sl.k==='ready'&&!HR.on&&l.id!=='__preview'&&!hrSupport())toast('Heads up: no heart-rate strap or watch is connected, so this workout logs no heart rate. Tap Connect in the green bar at the top.');if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}
+ if(t.dataset.wo==='next'){if(sl.k==='ready'&&!HR.on&&l.id!=='__preview'&&!hrSupport())toast('Heads up: no heart-rate strap or watch is connected, so this workout logs no heart rate. Tap Connect in the green bar at the top.');if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}if(sl.k==='fin'&&!endTxt(l)&&l.id!=='__preview'){l.end=Object.assign(l.end||{},{skip:true});sv()}
   if(W.i===ss.length-1){if(l.status==='done'){if(W.id==='__preview')delete S.logs.__preview;W=null;renderWO();render();return}finish(l);renderWO();wo.scrollTop=0;return}
   W.i++;renderWO();wo.scrollTop=0;return}
  if(t.dataset.ready){l.ready[t.dataset.ready]=+t.dataset.v;sv();renderWO();return}
  if(t.dataset.mode){l.mode=t.dataset.mode;P().mode=l.mode;sv();mark('profile');renderWO();return}
+ if(t.dataset.len){l.variant=t.dataset.len;sv();renderWO();return}
+ if(t.dataset.emode){l.end=Object.assign(l.end||{},{mode:t.dataset.emode});sv();renderWO();return}
+ if(t.dataset.eskip){l.end=Object.assign(l.end||{},{skip:!(l.end||{}).skip});sv();renderWO();return}
  if(t.dataset.timer){startTimer(+t.dataset.timer,t.dataset.tl);return}
  if(t.dataset.plan){const s=ivSegs(l);startPlan([{l:'Get ready',s:10}].concat(s),s.length>1?'Intervals':'Steady');return}
  if(t.dataset.swapmenu){SWP=SWP===t.dataset.swapmenu?null:t.dataset.swapmenu;renderWO();return}
@@ -852,6 +878,7 @@ wo.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!W)ret
 wo.addEventListener('input',e=>{if(!W)return;const t=e.target,ds=t.dataset,l=S.logs[W.id];
  if(ds.set){const key=exKey(ds.set,l),a=l.sets[key]||(l.sets[key]=[]);a[+ds.i]=a[+ds.i]||{};a[+ds.i][ds.f]=t.value.replace(',','.').replace(/\s/g,'')}
  else if(ds.cardio){l.cardio=l.cardio||{};l.cardio[ds.cardio]=t.value}
+ else if(ds.end){l.end=l.end||{};l.end[ds.end]=t.value;if(t.value)l.end.skip=false;const nb=wo.querySelector('[data-wo="next"]');if(nb)nb.textContent=endTxt(l)?'Next':'Skip, next'}
  else if(ds.hrf){l.hr[ds.hrf]=t.value}
  else if('notes' in ds){l.notes=t.value}
  else if(ds.exnote){l.meta[ds.exnote]=l.meta[ds.exnote]||{};l.meta[ds.exnote].note=t.value}
@@ -1037,7 +1064,7 @@ function closeSheet(){SH=null;sheet.hidden=true;sheet.innerHTML=''}
 function shLog(){return SH.vl||S.logs[SH.lid]}
 function setsTxt(a,e){return (a||[]).filter(s=>s&&(+s.kg>0||+s.r>0)).map(s=>`${s.kg!==undefined&&s.kg!==''?esc(s.kg)+' kg':'–'} × ${esc(s.r||'?')}${e&&e.t==='carry'?' m':''}`)}
 function vOverview(l){const c=ctx(l),ss=slides(l),cur=SH.live&&W&&W.id===l.id?W.i:-1,live=!!(SH.live&&W&&W.id===l.id);
- const secOf=sl=>sl.k==='item'?sl.sec:sl.k==='ex'?'Exercises':sl.k==='fin'?'Finisher':sl.k==='cardio'?'Main piece':sl.k==='ready'?'Check-in':'Wrap up';
+ const secOf=sl=>sl.k==='item'?sl.sec:sl.k==='ex'?'Exercises':sl.k==='fin'?'Endurance (optional)':sl.k==='cardio'?'Main piece':sl.k==='ready'?'Check-in':'Wrap up';
  let h='',last='',done=0,tot=0;
  ss.forEach((sl,i)=>{const sec=secOf(sl);if(sec!==last){if(last)h+='</ul>';h+=`<h3>${esc(sec)}</h3><ul class="list ovl">`;last=sec}
   let name='',sub='',ok=false,side='';
@@ -1046,13 +1073,13 @@ function vOverview(l){const c=ctx(l),ss=slides(l),cur=SH.live&&W&&W.id===l.id?W.
   else if(sl.k==='ex'){const id=sl.id,e=EX[id],key=exKey(id,l),r=rec(id,l),n=nSets(e.t,c),a=(l.sets||{})[key]||[],dn=a.filter(x=>x&&x.ok).length,st=setsTxt(a.filter(x=>x&&x.ok),e);
    name=exName(id,l);ok=dn>=n;sub=`${n} × ${r.rr}${e.t==='carry'?' m':''} · ${r.kg!=null?r.kg+' kg':'find your weight'}${dn?` · ${dn}/${n} sets: ${st.join(', ')}`:''}`;
    side=`<button type="button" class="ghost sm" data-hist="${id}" style="flex:0 0 auto">History</button>`}
-  else if(sl.k==='fin'){name=TPL[l.tpl].fin[c.phase];sub='Optional on a light day'}
+  else if(sl.k==='fin'){name=TPL[l.tpl].fin[c.phase];sub=esc(endTxt(l)||'Optional · log minutes, distance and pace');ok=!!(l.end&&l.end.min)}
   else if(sl.k==='cardio'){name=cardioText(l);sub=MODES[l.mode||'erg'].n}
   else {name='Effort, heart rate and notes';sub=l.status==='done'?'Finished':'End of session'}
   if(sl.k==='item'||sl.k==='ex'){tot++;if(ok)done++}
   h+=`<li class="${i===cur?'cur':''}"><button type="button" class="ovb" ${live?`data-jump="${i}"`:'disabled'}><span class="ck${ok?' on':''}">${ok?'✓':i+1}</span><span class="t">${esc(name)}<small>${sub}</small></span></button>${side}</li>`});
  h+='</ul>';
- const est=isGym(l.tpl)?(c.express?'About 45 min':'About 75–90 min'):'';
+ const est=isGym(l.tpl)?(c.express?'About 45 min':c.long?'About 95–110 min':'About 75–90 min'):'';
  return `<div class="shh"><h2>${esc(TPL[l.tpl].name)}</h2><button type="button" class="ghost sm" data-shx>Close</button></div>
  <p class="muted" style="margin:0">${esc(fmtD(l.date))}${est?' · '+est:''} · ${done}/${tot} done${live?' · tap a step to jump to it':''}</p>${isGym(l.tpl)?muscleMap(exList(l.tpl,c)):''}${h}`}
 function exHist(id,cur){const out=[];for(const l of logsArr()){if(l===cur||l.status!=='done'||l.id==='__preview')continue;for(const key of [id,...(ALTS[id]||[]).map(a=>id+'~'+a.k)]){const a=(l.sets||{})[key];if(a&&a.some(x=>x&&(+x.kg>0||+x.r>0)))out.push({l,key,a})}}
