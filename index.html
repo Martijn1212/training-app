@@ -638,9 +638,13 @@ async function connectHR(all){
  /* on the watch, Connect opens the list again so the strap can take over */
  if(HR.on&&HR.src!=='watch'&&!all)return;
  if(hrDev&&!HR.on&&!all){try{hrTry=0;$('#zoneLbl').textContent='connecting…';await hrAttach(hrDev);return}catch(e){}}
- try{const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:['heart_rate','battery_service']}:{filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'},{namePrefix:'Galaxy'}],optionalServices:['heart_rate','battery_service']});
-  $('#zoneLbl').textContent='connecting…';await hrAttach(dev)
- }catch(e){const n=e&&e.name;$('#hrBtn').textContent='Connect HR';hrHelp(n==='NotFoundError'?'Nothing chosen or Bluetooth is off. Strap: wet the contacts and put it on. Watch: open Heart for Bluetooth and tap Start. Then try again.':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
+ let picked=null;try{const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:['heart_rate','battery_service']}:{filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'},{namePrefix:'Galaxy'}],optionalServices:['heart_rate','battery_service']});
+  picked=dev;$('#zoneLbl').textContent='connecting…';await hrAttach(dev)
+ }catch(e){const n=e&&e.name;if(HR.on)return;$('#hrBtn').textContent='Connect HR';
+  /* a device was picked but it has no heart-rate service: usually the watch's own phone connection instead of Heart for Bluetooth */
+  if(picked&&n==='NotFoundError'){hrHelp(`"${picked.name||'That device'}" sends no heart rate. That's probably the watch's normal phone connection. Start Heart for Bluetooth on the watch, wait for your heart rate on its screen, tap Find my watch again and pick the other, usually unnamed, device.`);return}
+  if(picked){hrHelp(`Could not connect to "${picked.name||'that device'}": ${e&&e.message||n}. Watch: keep Heart for Bluetooth open on screen and try again.`);return}
+  hrHelp(n==='NotFoundError'?'Nothing chosen or Bluetooth is off. Strap: wet the contacts and put it on. Watch: open Heart for Bluetooth and tap Start. Then try again.':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
 async function hrAuto(){try{if(hrSupport()||!navigator.bluetooth.getDevices)return;const ds=await navigator.bluetooth.getDevices();const last=LS('trk-hrdev'),d=ds.find(isStrap)||ds.find(x=>last&&x.id===last)||ds[0];if(!d)return;$('#zoneLbl').textContent='reconnecting…';await hrAttach(d)}catch(e){if(!HR.on)$('#zoneLbl').textContent='not connected'}}
 $('#hrBtn').addEventListener('click',()=>connectHR());
 document.addEventListener('click',e=>{if(e.target.closest('[data-hrall]'))connectHR(true)});
