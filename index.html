@@ -611,10 +611,13 @@ function slides(l){const c=ctx(l),s=[{k:'ready'}];
  if(isGym(l.tpl)){const T=TPL[l.tpl],wu=WU[T.wu];
   (c.express?[wu[0],wu[wu.length-1]]:wu).forEach((it,i)=>s.push({k:'item',g:'wu',i,it,sec:'Warm-up'}));
   exList(l.tpl,c).forEach(id=>s.push({k:'ex',id}));
-  if(!c.express){T.core.forEach((it,i)=>s.push({k:'item',g:'core',i,it,sec:'Core'}));s.push({k:'fin'})}
+  if(!c.express)T.core.forEach((it,i)=>s.push({k:'item',g:'core',i,it,sec:'Core'}));s.push({k:'fin'});
   (c.express?CD.slice(1,4):CD).forEach((it,i)=>s.push({k:'item',g:'cd',i,it,sec:'Cool-down'}))}
  else{MODES[l.mode||'erg'].wu.forEach((it,i)=>s.push({k:'item',g:'wu',i,it,sec:'Warm-up'}));s.push({k:'cardio'});CARDIO_CD.forEach((it,i)=>s.push({k:'item',g:'cd',i,it,sec:'Cool-down'}))}
  s.push({k:'review'});return s}
+const ENDM=['erg','bike','run'];
+function endMode(l){const e=l.end||{};return e.mode||(l.tpl==='C'?'erg':P().mode)||'erg'}
+function endTxt(l){const e=l.end||{},m=endMode(l);if(e.skip&&!e.min)return 'Skipped';if(!e.min&&!e.dist)return '';return [m==='run'?'Treadmill':MODES[m].n,e.min?e.min+' min':'',e.dist?e.dist+(m==='erg'?' m':' km'):'',e.pace?e.pace+(m==='erg'?' /500 m':m==='run'?' /km':' km/h'):''].filter(Boolean).join(' · ')}
 function cardioText(l){const m=l.mode||'erg',M=MODES[m],ph=P().phase||0;if(l.tpl==='LONG')return `${P().cardio[m]||M.def} min steady in Zone 2. ${M.detail[0].toUpperCase()+M.detail.slice(1)}.`;return M.tempo[ph]}
 function seg(name,val,opts){return `<div class="seg">${opts.map((o,i)=>`<button type="button" data-ready="${name}" data-v="${i+1}" aria-pressed="${val===i+1}">${o}</button>`).join('')}</div>`}
 function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
@@ -646,7 +649,12 @@ function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
   <div class="row" style="margin-top:6px"><a class="vid" href="${yt(sw?name+' form':e.q)}" target="_blank" rel="noopener">Watch how</a><button type="button" class="ghost sm" data-hist="${id}" style="flex:0 0 auto;margin-top:10px">History</button><button type="button" class="ghost sm" data-swapmenu="${id}" aria-expanded="${SWP===id}" style="flex:0 0 auto;margin-top:10px">${sw?'Swapped · change':'Machine busy? Swap'}</button></div>
   ${SWP===id?swapMenu(id,l):''}
   <label class="f" style="margin-top:14px">Your notes on this machine / exercise <span class="muted">(shown again next time)</span><textarea data-exnote="${id}" placeholder="Seat height, grip, how it felt…">${esc((l.meta[id]||{}).note??'')}</textarea></label>${exNotes(id,l)}`}
- if(sl.k==='fin'){const z=zones();return `<div class="kick">Finisher</div><h2>${esc(T.fin[c.phase])}</h2><p class="muted" style="margin-top:10px">Zone 2 is ${z[1]}–${z[2]} bpm, Zone 4 is ${z[3]}–${z[4]}. Skip it on a light day if you're out of time.</p>${planBtn(l)}<div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>`}
+ if(sl.k==='fin'){const z=zones(),en=l.end||{},m=endMode(l),M=MODES[m],ex=c.express||c.light;
+  return `<div class="kick">Endurance · optional</div><h2>${esc(T.fin[c.phase])}</h2><p class="muted" style="margin-top:10px">Zone 2 is ${z[1]}–${z[2]} bpm${l.tpl==='C'?`, Zone 4 is ${z[3]}–${z[4]}`:''}. ${ex?'Short on time or a light day: fine to skip it.':'Do it if you have the time and energy, skip it if not.'}</p>
+  <p class="muted" style="margin-top:12px">What do you use?</p><div class="chips">${ENDM.map(k=>`<button type="button" class="chip" data-emode="${k}" aria-pressed="${m===k}">${k==='run'?'Treadmill':MODES[k].n}</button>`).join('')}</div>
+  ${planBtn(l)}<div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>
+  <div class="card grid2">${[['min','Minutes','numeric'],['dist',m==='erg'?'Distance (m)':'Distance (km)','decimal'],['pace',m==='erg'?'Avg split /500 m':m==='run'?'Avg pace /km':'Avg speed km/h','text'],['cad',m==='run'?'Incline %':m==='erg'?'Avg strokes/min':'Avg rpm','text']].map(([f,lb,im])=>`<label class="f">${lb}<input inputmode="${im}" data-end="${f}" value="${esc(en[f]??'')}"></label>`).join('')}</div>
+  <button type="button" class="ghost wide" data-eskip="1" aria-pressed="${!!en.skip}" style="margin-top:8px">${en.skip?'Skipped today ✓ (tap to undo)':'Skip endurance today'}</button>`}
  if(sl.k==='cardio'){const z=zones(),M=MODES[l.mode||'erg'],cg=l.cardio||{};
   return `<div class="kick">${M.n} · main piece</div><h2>${esc(cardioText(l))}</h2><p class="muted" style="margin-top:10px">Let heart rate set the pace: Zone 2 is ${z[1]}–${z[2]} bpm, Zone 3 is ${z[2]}–${z[3]}.</p>${planBtn(l)}
   <div class="card"><div class="muted">Live heart rate</div><div class="big" id="liveHR">${HR.on?'…':'--'}</div></div>
@@ -665,7 +673,7 @@ async function wake(){try{if(!W||wl||!navigator.wakeLock||document.hidden)return
 function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
 function renderWO(){const wo=$('#wo');saveSess();if(!W){wo.hidden=true;document.body.style.overflow='';unwake();return}
  const l=S.logs[W.id];if(!l){W=null;renderWO();return}const ss=slides(l);W.i=Math.max(0,Math.min(W.i,ss.length-1));const sl=ss[W.i],last=W.i===ss.length-1;
- let nextLbl='Next';if(sl.k==='item')nextLbl='Done, next';if(sl.k==='ready')nextLbl="Let's go";if(last)nextLbl=l.status==='done'?'Back to today':'Finish session';
+ let nextLbl='Next';if(sl.k==='item')nextLbl='Done, next';if(sl.k==='fin'&&!endTxt(l))nextLbl='Skip, next';if(sl.k==='ready')nextLbl="Let's go";if(last)nextLbl=l.status==='done'?'Back to today':'Finish session';
  wo.innerHTML=`<div class="wohead pad"><div class="wrap"><div class="row"><button type="button" data-wo="close" aria-label="Close workout">Close</button><div style="flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(TPL[l.tpl].name)}</div><button type="button" data-wo="ov">Overview</button><div style="flex:0 0 auto;font-variant-numeric:tabular-nums">${W.i+1}/${ss.length}</div></div><div class="prog"><i style="width:${(W.i+1)/ss.length*100}%"></i></div><div class="hrsx">${hrStrip()}</div></div></div>
  <div class="pad"><div class="wrap slide" id="slide">${vSlide(l,sl)}</div></div>
  <div class="wofoot pad"><div class="row"><button type="button" class="ghost" data-wo="prev" ${W.i?'':'disabled'}>Back</button><button type="button" class="pri" data-wo="next">${nextLbl}</button></div></div>`;
@@ -677,11 +685,13 @@ wo.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!W)ret
  if(t.dataset.wo==='ov'){openSheet({k:'ov',lid:l.id,live:1});return}
  if(t.dataset.hist){openSheet({k:'hist',id:t.dataset.hist,lid:l.id});return}
  if(t.dataset.wo==='prev'){W.i--;renderWO();wo.scrollTop=0;return}
- if(t.dataset.wo==='next'){if(sl.k==='ready'&&!HR.on&&l.id!=='__preview'&&!hrSupport())toast('Heads up: your heart-rate strap is not connected, so this workout logs no heart rate. Tap Connect in the green bar at the top.');if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}
+ if(t.dataset.wo==='next'){if(sl.k==='ready'&&!HR.on&&l.id!=='__preview'&&!hrSupport())toast('Heads up: your heart-rate strap is not connected, so this workout logs no heart rate. Tap Connect in the green bar at the top.');if(sl.k==='item'){l.chk[sl.g+sl.i]=true;sv()}if(sl.k==='fin'&&!endTxt(l)&&l.id!=='__preview'){l.end=Object.assign(l.end||{},{skip:true});sv()}
   if(W.i===ss.length-1){if(l.status==='done'){if(W.id==='__preview')delete S.logs.__preview;W=null;renderWO();render();return}finish(l);renderWO();wo.scrollTop=0;return}
   W.i++;renderWO();wo.scrollTop=0;return}
  if(t.dataset.ready){l.ready[t.dataset.ready]=+t.dataset.v;sv();renderWO();return}
  if(t.dataset.mode){l.mode=t.dataset.mode;P().mode=l.mode;sv();mark('profile');renderWO();return}
+ if(t.dataset.emode){l.end=Object.assign(l.end||{},{mode:t.dataset.emode});sv();renderWO();return}
+ if(t.dataset.eskip){l.end=Object.assign(l.end||{},{skip:!(l.end||{}).skip});sv();renderWO();return}
  if(t.dataset.timer){startTimer(+t.dataset.timer,t.dataset.tl);return}
  if(t.dataset.plan){const s=ivSegs(l);startPlan([{l:'Get ready',s:10}].concat(s),s.length>1?'Intervals':'Steady');return}
  if(t.dataset.swapmenu){SWP=SWP===t.dataset.swapmenu?null:t.dataset.swapmenu;renderWO();return}
@@ -696,6 +706,7 @@ wo.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!W)ret
 wo.addEventListener('input',e=>{if(!W)return;const t=e.target,ds=t.dataset,l=S.logs[W.id];
  if(ds.set){const key=exKey(ds.set,l),a=l.sets[key]||(l.sets[key]=[]);a[+ds.i]=a[+ds.i]||{};a[+ds.i][ds.f]=t.value.replace(',','.').replace(/\s/g,'')}
  else if(ds.cardio){l.cardio=l.cardio||{};l.cardio[ds.cardio]=t.value}
+ else if(ds.end){l.end=l.end||{};l.end[ds.end]=t.value;if(t.value)l.end.skip=false;const nb=wo.querySelector('[data-wo="next"]');if(nb)nb.textContent=endTxt(l)?'Next':'Skip, next'}
  else if(ds.hrf){l.hr[ds.hrf]=t.value}
  else if('notes' in ds){l.notes=t.value}
  else if(ds.exnote){l.meta[ds.exnote]=l.meta[ds.exnote]||{};l.meta[ds.exnote].note=t.value}
@@ -875,7 +886,7 @@ function closeSheet(){SH=null;sheet.hidden=true;sheet.innerHTML=''}
 function shLog(){return SH.vl||S.logs[SH.lid]}
 function setsTxt(a,e){return (a||[]).filter(s=>s&&(+s.kg>0||+s.r>0)).map(s=>`${s.kg!==undefined&&s.kg!==''?esc(s.kg)+' kg':'–'} × ${esc(s.r||'?')}${e&&e.t==='carry'?' m':''}`)}
 function vOverview(l){const c=ctx(l),ss=slides(l),cur=SH.live&&W&&W.id===l.id?W.i:-1,live=!!(SH.live&&W&&W.id===l.id);
- const secOf=sl=>sl.k==='item'?sl.sec:sl.k==='ex'?'Exercises':sl.k==='fin'?'Finisher':sl.k==='cardio'?'Main piece':sl.k==='ready'?'Check-in':'Wrap up';
+ const secOf=sl=>sl.k==='item'?sl.sec:sl.k==='ex'?'Exercises':sl.k==='fin'?'Endurance (optional)':sl.k==='cardio'?'Main piece':sl.k==='ready'?'Check-in':'Wrap up';
  let h='',last='',done=0,tot=0;
  ss.forEach((sl,i)=>{const sec=secOf(sl);if(sec!==last){if(last)h+='</ul>';h+=`<h3>${esc(sec)}</h3><ul class="list ovl">`;last=sec}
   let name='',sub='',ok=false,side='';
@@ -884,7 +895,7 @@ function vOverview(l){const c=ctx(l),ss=slides(l),cur=SH.live&&W&&W.id===l.id?W.
   else if(sl.k==='ex'){const id=sl.id,e=EX[id],key=exKey(id,l),r=rec(id,l),n=nSets(e.t,c),a=(l.sets||{})[key]||[],dn=a.filter(x=>x&&x.ok).length,st=setsTxt(a.filter(x=>x&&x.ok),e);
    name=exName(id,l);ok=dn>=n;sub=`${n} × ${r.rr}${e.t==='carry'?' m':''} · ${r.kg!=null?r.kg+' kg':'find your weight'}${dn?` · ${dn}/${n} sets: ${st.join(', ')}`:''}`;
    side=`<button type="button" class="ghost sm" data-hist="${id}" style="flex:0 0 auto">History</button>`}
-  else if(sl.k==='fin'){name=TPL[l.tpl].fin[c.phase];sub='Optional on a light day'}
+  else if(sl.k==='fin'){name=TPL[l.tpl].fin[c.phase];sub=esc(endTxt(l)||'Optional · log minutes, distance and pace');ok=!!(l.end&&l.end.min)}
   else if(sl.k==='cardio'){name=cardioText(l);sub=MODES[l.mode||'erg'].n}
   else {name='Effort, heart rate and notes';sub=l.status==='done'?'Finished':'End of session'}
   if(sl.k==='item'||sl.k==='ex'){tot++;if(ok)done++}
