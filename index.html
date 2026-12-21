@@ -580,7 +580,7 @@ function askNotif(){try{if(window.Notification&&Notification.permission==='defau
 /* ---- pop-up reminders: this phone subscribes to web push; a scheduled GitHub Action in the data repo sends them ---- */
 const VAPID='BJyD_WjbZZnN6fDx2iWdvkE5AwVKoU7pWQWhIvlSkccJHLB9tVtaCM4fd-hkzGBFnBxwMsg29aoAk84RwFHwPNw';
 const PU=()=>{const p=P();if(!p.push||typeof p.push!=='object')p.push={};const u=p.push;u.subs=Array.isArray(u.subs)?u.subs:[];u.rem=Object.assign({weigh:{on:true,h:6},gym:{on:false,h:13}},u.rem||{});return u};
-const REM=[{k:'weigh',n:'Morning weigh-in',d:'every day, skipped once you have logged today'},{k:'gym',n:'Gym day',d:'Mon–Thu, skipped once today is done or skipped'}];
+const REM=[{k:'weigh',n:'Weekend weigh-in',d:'Sat and Sun, skipped once you have logged today'},{k:'gym',n:'Gym day',d:'Mon–Thu, skipped once today is done or skipped'}];
 let pushSt='';
 const u8=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 function pushSupport(){if(!('serviceWorker' in navigator)||!window.PushManager||!window.Notification)return 'This browser has no push notifications. Use Chrome on Android.';return ''}
