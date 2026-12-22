@@ -398,9 +398,11 @@ const keyName=(id,key)=>{const k=key.split('~')[1];if(!k)return EX[id].n;const a
 /* effective spec of what is done today: inc, unit, assist, ratio to main */
 function specOf(id,k){const e=EX[id];if(!k)return Object.assign({},e,{r:1,key:id});const a=(ALTS[id]||[]).find(x=>x.k===k)||{};return Object.assign({},e,{n:a.n,inc:a.inc||e.inc,u:a.u,assist:a.assist?1:0,big:0,r:a.r,key:id+'~'+k})}
 
+/* weight is set so you land at the bottom of the range (pressing: the top, lighter for the elbow); a small step up once every set reaches the top */
 const REPS={main:[[10,12],[6,8],[5,6]],acc:[[12,15],[10,12],[8,12]],push:[[12,15],[12,15],[10,12]],carry:[[30,40],[30,40],[30,40]]};
 const SETS={main:[3,4,4],acc:[3,3,3],push:[3,3,3],carry:[3,3,3]};
 const RIR=[3,2,1.5];
+const tgtR=(t,lo,hi)=>t==='push'?hi:lo;
 const PH=['Phase 1 · re-entry','Phase 2 · build','Phase 3 · strength and engine'];
 const restFor=t=>t==='main'?150:t==='carry'?90:75;
 const WU={
@@ -638,9 +640,13 @@ async function connectHR(all){
  /* on the watch, Connect opens the list again so the strap can take over */
  if(HR.on&&HR.src!=='watch'&&!all)return;
  if(hrDev&&!HR.on&&!all){try{hrTry=0;$('#zoneLbl').textContent='connecting…';await hrAttach(hrDev);return}catch(e){}}
- try{const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:['heart_rate','battery_service']}:{filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'},{namePrefix:'Galaxy'}],optionalServices:['heart_rate','battery_service']});
-  $('#zoneLbl').textContent='connecting…';await hrAttach(dev)
- }catch(e){const n=e&&e.name;$('#hrBtn').textContent='Connect HR';hrHelp(n==='NotFoundError'?'Nothing chosen or Bluetooth is off. Strap: wet the contacts and put it on. Watch: open Heart for Bluetooth and tap Start. Then try again.':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
+ let picked=null;try{const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:['heart_rate','battery_service']}:{filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'},{namePrefix:'Galaxy'}],optionalServices:['heart_rate','battery_service']});
+  picked=dev;$('#zoneLbl').textContent='connecting…';await hrAttach(dev)
+ }catch(e){const n=e&&e.name;if(HR.on)return;$('#hrBtn').textContent='Connect HR';
+  /* a device was picked but it has no heart-rate service: usually the watch's own phone connection instead of Heart for Bluetooth */
+  if(picked&&n==='NotFoundError'){hrHelp(`"${picked.name||'That device'}" sends no heart rate. That's probably the watch's normal phone connection. Start Heart for Bluetooth on the watch, wait for your heart rate on its screen, tap Find my watch again and pick the other, usually unnamed, device.`);return}
+  if(picked){hrHelp(`Could not connect to "${picked.name||'that device'}": ${e&&e.message||n}. Watch: keep Heart for Bluetooth open on screen and try again.`);return}
+  hrHelp(n==='NotFoundError'?'Nothing chosen or Bluetooth is off. Strap: wet the contacts and put it on. Watch: open Heart for Bluetooth and tap Start. Then try again. (Browser said: '+(e&&e.message||n)+')':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
 async function hrAuto(){try{if(hrSupport()||!navigator.bluetooth.getDevices)return;const ds=await navigator.bluetooth.getDevices();const last=LS('trk-hrdev'),d=ds.find(isStrap)||ds.find(x=>last&&x.id===last)||ds[0];if(!d)return;$('#zoneLbl').textContent='reconnecting…';await hrAttach(d)}catch(e){if(!HR.on)$('#zoneLbl').textContent='not connected'}}
 $('#hrBtn').addEventListener('click',()=>connectHR());
 document.addEventListener('click',e=>{if(e.target.closest('[data-hrall]'))connectHR(true)});
@@ -719,25 +725,26 @@ function capacity(ws,feel){const d=feel==='easy'?3:feel==='hard'?1:2,v=ws.map((s
 /* in-session: weight for set i, adjusted from the set just done */
 function setRec(id,l,i){const al=altOf(id,l),e=specOf(id,al&&al.k),r=rec(id,l),a=(l.sets||{})[exKey(id,l)]||[];if(r.kg==null||e.t==='carry')return r;
  let p=null;for(let j=i-1;j>=0;j--)if(a[j]&&a[j].ok&&num(a[j].kg)>0&&num(a[j].r)>0){p=a[j];break}
- if(!p)return r;const pk=num(p.kg),pr=num(p.r),tr=(r.lo+r.hi)/2+RIR[ctx(l).phase],raw=pk*(1+(pr+2)/30)/(1+tr/30);let kg=pk,why=`Last set ${pk} kg × ${pr}. Keep this weight.`;
- if(e.assist){if(pr>=r.hi+3){kg=Math.max(0,pk-e.inc);why=`Last set ${pr} reps: easy, so less assistance.`}else if(pr<=r.lo-3){kg=pk+e.inc;why=`Last set only ${pr} reps, so a bit more assistance.`}}
+ if(!p)return r;const pk=num(p.kg),pr=num(p.r),tr=tgtR(e.t,r.lo,r.hi)+RIR[ctx(l).phase],raw=pk*(1+(pr+2)/30)/(1+tr/30);let kg=pk,why=`Last set ${pk} kg × ${pr}. Keep this weight.`;
+ if(e.assist){if(pr>=r.hi){kg=Math.max(0,pk-e.inc);why=`Last set ${pr} reps: you hit ${r.hi}, so a bit less assistance.`}else if(pr<=r.lo-3){kg=pk+e.inc;why=`Last set only ${pr} reps, so a bit more assistance.`}}
  else if(pr>=r.hi+3){kg=Math.min(Math.max(raw,pk+e.inc),pk*1.15);why=`Last set ${pk} kg × ${pr}: too light. Go heavier now.`}
- else if(pr<=r.lo-3){kg=Math.max(Math.min(raw,pk-e.inc),pk*.75);why=`Last set ${pk} kg × ${pr}: too heavy for ${r.rr}. Go lighter now.`}
+ else if(pr>=r.hi&&e.t!=='push'){kg=pk+e.inc;why=`Last set ${pk} kg × ${pr}: you hit ${r.hi}, so a little heavier.`}
+ else if(pr<=r.lo-2){kg=Math.max(Math.min(raw,pk-e.inc),pk*.75);why=`Last set ${pk} kg × ${pr}: too heavy for ${r.rr}. Go lighter now.`}
  kg=r1(Math.max(e.assist?0:e.inc,Math.round(kg/e.inc)*e.inc));return Object.assign({},r,{kg,why,live:kg!==r.kg})}
 function prog(id,h,e,lo,hi,rr,c){let kg=null,why='';const ws=h.sets.filter(s=>s&&num(s.kg)>0&&num(s.r)>0),top=e.assist?Math.min(...ws.map(s=>num(s.kg))):Math.max(...ws.map(s=>num(s.kg))),at=ws.filter(s=>num(s.kg)===top),list=ws.every(s=>num(s.kg)===top)?ws.map(s=>num(s.r)).join(', '):ws.map(s=>num(s.kg)+'×'+num(s.r)).join(', '),feel=((h.log.meta||{})[id]||{}).feel||'',ft=feel?' You rated the last set '+FEEL[feel].t.toLowerCase()+'.':'';
   if(e.t==='carry'||e.assist){const allTop=at.every(s=>num(s.r)>=hi),fails=at.filter(s=>num(s.r)<lo).length;
    if(allTop&&feel!=='hard'){kg=e.assist?top-e.inc:top+e.inc;why=`Last time ${top} kg × ${list}: top of the range, so go ${e.assist?'down in assistance':'up'}.`}
    else if(fails>=2||feel==='hard'&&!allTop){kg=e.assist?top+e.inc:top-e.inc;why=`Last time ${top} kg × ${list}: that was too hard, so a little ${e.assist?'more help':'lighter'}.`}
    else{kg=top;why=`Last time ${top} kg × ${list}. Same weight, try to beat 1 rep.`}}
-  else{const cap=capacity(ws,feel),tr=(lo+hi)/2+RIR[c.phase],allTop=at.every(s=>num(s.r)>=hi),over=ws.some(s=>num(s.r)>=hi+2),fails=at.filter(s=>num(s.r)<lo).length,step=e.inc*(e.big&&e.t==='main'?2:1);
-   kg=cap/(1+tr/30);kg=Math.min(kg,top*1.12);kg=Math.max(kg,top*(fails?.65:.8));
-   const up=feel!=='hard'&&(allTop||over||feel==='easy');
-   if(up)kg=Math.max(kg,top+(allTop?step:e.inc));
-   else if(fails>=1)kg=Math.min(kg,top-e.inc);
-   else if(feel==='hard')kg=top;
-   else kg=Math.max(kg,top);
+  else{const push=e.t==='push',cap=capacity(ws,feel),tr=tgtR(e.t,lo,hi)+RIR[c.phase],allTop=at.every(s=>num(s.r)>=hi),over=ws.some(s=>num(s.r)>=hi+3),fails=at.filter(s=>num(s.r)<lo).length,bad=at.some(s=>num(s.r)<lo-1),land=cap/(1+tr/30),aim=push?`smooth ${rr} reps`:`${lo} reps`;
+   /* aim for the bottom of the range; a small step up once every set reaches the top */
+   if(feel!=='hard'&&(over||allTop&&feel==='easy'))kg=Math.max(top+e.inc,Math.min(land,top*1.1));
+   else if(feel!=='hard'&&(allTop||feel==='easy'&&!push))kg=top+e.inc;
+   else if(bad||fails>=2)kg=Math.max(Math.min(land,top-e.inc),top*.8);
+   else kg=top;
+   if(push&&feel==='hard')kg=Math.min(kg,top-e.inc);
    const nk=Math.round(kg/e.inc)*e.inc;
-   why=`Last time ${list.includes('×')?list+' kg':top+' kg × '+list}.${ft} `+(nk>top?`You had reps to spare, so go up to land at ${rr} reps.`:nk<top?`That was too heavy for ${rr} reps, so a bit lighter.`:`Same weight, try to beat 1 rep.`)}
+   why=`Last time ${list.includes('×')?list+' kg':top+' kg × '+list}.${ft} `+(nk>top?(over?`Well past ${hi}, so heavier: aim for ${aim}.`:allTop?`You reached ${hi}, so a little heavier: aim for ${aim} again.`:`You had reps to spare, so a little heavier: aim for ${aim}.`):nk<top?(push?'Elbow-friendly: a bit lighter so the reps stay smooth.':`That was too heavy for ${lo} reps, so a bit lighter.`):push?`Same weight: smooth reps, ${hi} on every set and it goes up.`:`Same weight: at least ${lo} reps. Reach ${hi} on every set and it goes up.`)}
  return {kg,why}}
 let SWP=null;
 function swapMenu(id,l){const cur=(altOf(id,l)||{}).k||'';const opts=[['',EX[id].n+' (planned)'],...(ALTS[id]||[]).map(a=>[a.k,a.n])];
@@ -767,7 +774,7 @@ function finish(l){
  const p=P(),c=ctx(l),ch=[];l.status='done';l.end=new Date().toISOString();l.date=l.date||today();
  if(HR.n&&HR.wid===l.id){if(!l.hr.avg)l.hr.avg=Math.round(HR.sum/HR.n);if(!l.hr.max)l.hr.max=HR.max;l.hr.zsec=HR.zsec.map(Math.round);l.hr.z0=Math.round(HR.z0||0);l.hr.trace=HR.tr.slice();l.hr.auto=true;l.hr.src=HR.src}hrReset(null);
  if(isGym(l.tpl)){
-  l.missed=exList(l.tpl,c).filter(id=>EX[id].t==='main').some(id=>(l.sets[exKey(id,l)]||[]).some(s=>s&&+s.r>0&&+s.r<REPS.main[c.phase][0]));
+  l.missed=exList(l.tpl,c).filter(id=>EX[id].t==='main').some(id=>(l.sets[exKey(id,l)]||[]).some(s=>s&&+s.r>0&&+s.r<REPS.main[c.phase][0]-1));
   const g=doneGym(),recent=logsArr().filter(x=>x.status==='done'&&isGym(x.tpl)).sort((a,b)=>String(b.end).localeCompare(String(a.end))).slice(0,3);
   if(p.comeback>0)p.comeback--;
   if(p.pain&&p.pain.left>0){p.pain.left--;if(!p.pain.left){ch.push('Pain adjustments finished. Back to normal loads.');p.pain=null}}
@@ -1132,9 +1139,9 @@ function drawHR(){const el=document.getElementById('hrc');if(!el)return;const tr
   const bands=z.slice(0,5).map((a,i)=>{const b=z[i+1],y1=Y(Math.min(b,hi)),y2=Y(Math.max(a,lo));return y2>y1?`<rect x="${m.l}" width="${Wd-m.l-m.r}" y="${y1}" height="${y2-y1}" fill="${ZC[i]}" opacity=".18"/>`:''}).join('');
   el.innerHTML=`<svg aria-label="Heart rate during the workout">${bands}<polyline points="${tr.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-linejoin="round"/><text x="2" y="${Y(hi)+10}">${Math.round(hi)}</text><text x="2" y="${Y(lo)}">${Math.round(lo)}</text><text x="${Wd-m.r}" y="${H-4}" text-anchor="end">${Math.round(tr.length/6)} min</text></svg>`};
  draw();if(!el._ro){el._ro=new ResizeObserver(draw);el._ro.observe(el)}}
-const PHD=[{n:'Re-entry',what:['Main lifts 10–12 reps, 3 sets','3 reps left in the tank','Learn the moves, build the habit','Intervals: 5 × 1 min hard on Wednesday']},
- {n:'Build',what:['Main lifts 6–8 reps, 4 sets','About 2 reps left in the tank','Weights go up faster','Intervals: 5 × 2 min at Zone 4']},
- {n:'Strength and engine',what:['Main lifts 5–6 reps, 4 sets','1–2 reps left in the tank','Heaviest weights of the program','Intervals: 8 × 1 min Zone 4–5, or a 2K test']}];
+const PHD=[{n:'Re-entry',what:['Main lifts 10–12 reps, 3 sets','3 reps left in the tank','Weights set for the lowest reps (10), up once you hit 12','Intervals: 5 × 1 min hard on Wednesday']},
+ {n:'Build',what:['Main lifts 6–8 reps, 4 sets','About 2 reps left in the tank','Weights set for 6 reps, up once you hit 8','Intervals: 5 × 2 min at Zone 4']},
+ {n:'Strength and engine',what:['Main lifts 5–6 reps, 4 sets','1–2 reps left in the tank','Heaviest weights: set for 5 reps, up once you hit 6','Intervals: 8 × 1 min Zone 4–5, or a 2K test']}];
 function vPhase(){const p=P(),ph=p.phase||0,g=doneGym(),at=p.phaseAt||{},need=[12,28][ph],from=ph?(at[ph]||[12,28][ph-1]):0;
  const gl=logsArr().filter(l=>l.status==='done'&&isGym(l.tpl)).sort((a,b)=>String(a.end).localeCompare(String(b.end)));
  const inPh=gl.slice(from),recent=gl.slice(-3),rp=recent.map(x=>+x.hr.rpe).filter(Boolean),avg=rp.length?rp.reduce((a,b)=>a+b,0)/rp.length:null,pain=p.pain&&p.pain.left>0;
