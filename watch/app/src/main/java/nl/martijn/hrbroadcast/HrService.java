@@ -71,7 +71,7 @@ public class HrService extends Service implements SensorEventListener {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!running) return;
-            if (bpm > 0) notifyAll(bpm);
+            if (bpm > 0) sendBpm(bpm);
             main.postDelayed(this, 1000);
         }
     };
@@ -191,13 +191,13 @@ public class HrService extends Service implements SensorEventListener {
         if (v <= 0 || v > 240) return; // 0 while the sensor is still finding the pulse
         boolean changed = v != bpm;
         bpm = v;
-        if (changed) { notifyAll(v); ping(); }
+        if (changed) { sendBpm(v); ping(); }
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
 
     @SuppressWarnings("deprecation")
-    private void notifyAll(int v) {
+    private void sendBpm(int v) {
         if (gatt == null || measurement == null || subscribed.isEmpty()) return;
         byte[] value = new byte[]{0, (byte) v}; // flags 0 = 8-bit bpm, no extras
         for (BluetoothDevice d : subscribed) {
