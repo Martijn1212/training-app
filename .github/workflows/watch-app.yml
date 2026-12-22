@@ -1,0 +1,37 @@
+# Builds the Galaxy Watch heart-rate broadcaster (watch/) into an APK.
+# On main it is published as the "watch-latest" release, so it can be downloaded at
+# https://github.com/Martijn1212/training-app/releases/download/watch-latest/hr-broadcast.apk
+name: Watch app
+
+on:
+  push:
+    paths: ["watch/**", ".github/workflows/watch-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Build APK
+        working-directory: watch
+        run: gradle --no-daemon assembleDebug
+      - run: cp watch/app/build/outputs/apk/debug/app-debug.apk hr-broadcast.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: hr-broadcast, path: hr-broadcast.apk }
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete watch-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create watch-latest hr-broadcast.apk --title "HR Broadcast watch app" \
+            --notes "Galaxy Watch app that sends heart rate like a chest strap. Built from ${GITHUB_SHA::7}." --latest=false
