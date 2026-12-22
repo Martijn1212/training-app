@@ -87,7 +87,9 @@ public class HrService extends Service implements SensorEventListener {
         wake.acquire(4 * 60 * 60 * 1000L); // a long workout at most; released on stop
 
         sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
-        Sensor hr = sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE);
+        // the wake-up variant keeps reporting with the screen off; plain sensors stop when the screen turns off
+        Sensor hr = sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE, true);
+        if (hr == null) hr = sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE);
         if (hr == null) { set("This watch has no heart-rate sensor"); stopSelf(); return START_NOT_STICKY; }
         sensors.registerListener(this, hr, SensorManager.SENSOR_DELAY_FASTEST);
 
@@ -151,7 +153,7 @@ public class HrService extends Service implements SensorEventListener {
     }
 
     private final AdvertiseCallback advCallback = new AdvertiseCallback() {
-        @Override public void onStartSuccess(AdvertiseSettings s) { set("Ready: tap Connect HR in the app"); }
+        @Override public void onStartSuccess(AdvertiseSettings s) { set("Ready: tap Connect HR in the app. The screen may go off."); }
         @Override public void onStartFailure(int code) {
             if (code == ADVERTISE_FAILED_DATA_TOO_LARGE && withName) { // long watch name: advertise without it
                 withName = false;
