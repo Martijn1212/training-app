@@ -703,6 +703,8 @@ function schedule(n){
   if(reserved[d]&&!dl.some(l=>l.tpl===reserved[d]))items.push({date:d,tpl:reserved[d],moved:true});
   else if(wd>=1&&wd<=4&&!dl.some(l=>isGym(l.tpl))){let k=0;while(resSet.has(GYM[ptr])&&k<4){ptr=(ptr+1)%4;k++}items.push({date:d,tpl:GYM[ptr]});ptr=(ptr+1)%4}
   if(wd===6&&!dl.some(l=>l.tpl==='LONG'))items.push({date:d,tpl:'LONG'});
+  // long session can be done on Saturday or Sunday: Sunday offers it as long as Saturday's isn't done
+  if(wd===0&&!dl.some(l=>l.tpl==='LONG')&&!L.some(l=>l.tpl==='LONG'&&l.date===addDays(d,-1)&&l.status==='done'))items.push({date:d,tpl:'LONG',wkend:1});
   if(wd===0&&!dl.some(l=>l.tpl==='TEMPO'))items.push({date:d,tpl:'TEMPO',opt:true});
   out.push({date:d,items})}
  return out}
@@ -911,7 +913,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SH){closeSheet();re
 
 /* ================= VIEWS ================= */
 const tplName=t=>TPL[t].name;
-function statusTag(it){const l=it.log;if(l&&l.status==='done')return '<span class="tag done">Done</span>';if(l&&l.status==='skipped')return `<span class="tag skip">Skipped${l.skip&&l.skip.moveTo?' → '+esc(fmtD(l.skip.moveTo)):''}</span>`;if(l&&l.status==='active')return '<span class="tag">In progress</span>';if(it.moved)return '<span class="tag mv">Moved here</span>';if(it.opt)return '<span class="tag">Optional</span>';return ''}
+function statusTag(it){const l=it.log;if(!l&&it.wkend)return `<span class="tag mv">${dow(it.date)===0&&it.date===today()?'Not done yesterday':'If not done Saturday'}</span>`;if(l&&l.status==='done')return '<span class="tag done">Done</span>';if(l&&l.status==='skipped')return `<span class="tag skip">Skipped${l.skip&&l.skip.moveTo?' → '+esc(fmtD(l.skip.moveTo)):''}</span>`;if(l&&l.status==='active')return '<span class="tag">In progress</span>';if(it.moved)return '<span class="tag mv">Moved here</span>';if(it.opt)return '<span class="tag">Optional</span>';return ''}
 function vToday(){
  const sch=schedule(14),t=today(),p=P();let h='';
  if(S.coach&&S.coach.message)h+=`<div class="coach"><b>Coach update · ${esc(fmtD(String(S.coach.updatedAt).slice(0,10)))}</b><p>${esc(S.coach.message)}</p>${(S.coach.changes||[]).length?`<ul class="tight">${S.coach.changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`;
@@ -920,7 +922,7 @@ function vToday(){
  if(td.before){const days=Math.round((new Date(p.start+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);
   h+=`<div class="hero"><div class="kick">Starts ${esc(fmtD(p.start))}</div><h2>${days} day${days>1?'s':''} to go</h2><p>Your first session is <b>${tplName('A')}</b>. Have a look through it now so you know what to expect.</p><div class="row" style="margin-top:10px"><button type="button" class="pri" data-preview="A">Preview the first workout</button><button type="button" class="ghost" data-ov="A" data-date="${p.start}" style="flex:0 0 auto">Overview</button></div></div>`}
  else if(open.length){for(const it of open){const l=it.log,isG=isGym(it.tpl);
-  h+=`<div class="hero" style="margin-top:10px"><div class="kick">Today · ${esc(fmtD(t))}${it.moved?' · moved here':''}</div><h2>${esc(tplName(it.tpl))}</h2>
+  h+=`<div class="hero" style="margin-top:10px"><div class="kick">Today · ${esc(fmtD(t))}${it.moved?' · moved here':''}${it.wkend?' · not done yesterday':''}${it.tpl==='LONG'&&!it.wkend&&dow(t)===6?' · or do it tomorrow':''}</div><h2>${esc(tplName(it.tpl))}</h2>
   ${isG?`<p class="muted">${exList(it.tpl,{express:false,pain:p.pain&&p.pain.left>0?p.pain:null}).map(id=>esc(EX[id].n)).join(' · ')}</p><p class="muted">About 75–90 min. ${PH[p.phase||0]}.</p>`:`<div class="chips" style="margin-top:8px">${Object.keys(MODES).map(m=>`<button type="button" class="chip" data-pmode="${m}" aria-pressed="${(l&&l.mode||p.mode)===m}">${MODES[m].n}</button>`).join('')}</div><p style="margin-top:8px"><b>${esc(cardioText({tpl:it.tpl,mode:l&&l.mode||p.mode}))}</b></p>`}
   <div class="row" style="margin-top:12px"><button type="button" class="pri" data-start="${it.tpl}" data-date="${t}">${l?'Continue':'Start workout'}</button><button type="button" class="ghost" data-skip="${it.tpl}" data-date="${t}" style="flex:0 0 auto">Skip…</button></div>
   <button type="button" class="ghost wide sm" data-ov="${it.tpl}" data-date="${t}" style="margin-top:8px">Overview of this workout</button>
