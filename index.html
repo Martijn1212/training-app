@@ -553,18 +553,18 @@ function hrSupport(){
  try{if(fp&&fp.allowsFeature&&!fp.allowsFeature('bluetooth'))return 'The Claude viewer this app runs in does not allow Bluetooth for pages. Pair the strap with your erg or the Wahoo app and type average and max HR on the wrap-up screen.'}catch(e){}
  return ''}
 let hrDev=null,hrTry=0,hrCh=null,hrRetryT=null;
-/* the Wahoo strap is the main sensor; a Galaxy Watch running the free "Heart for Bluetooth" app is the backup */
-/* only two sensors in use: anything that isn't the Wahoo is the watch (Heart for Bluetooth may advertise under its own name) */
+/* the Wahoo strap is the main sensor; a Galaxy Watch running the free "HR Broadcast" app is the backup */
+/* only two sensors in use: anything that isn't the Wahoo is the watch (it advertises under the watch's name) */
 const isStrap=d=>/tickr|wahoo/i.test((d&&d.name)||''),isWatchName=n=>!isStrap({name:n});
 const hrWord=()=>HR.src==='watch'?'watch':'strap';
-const hrFix=()=>HR.src==='watch'?'Check Heart for Bluetooth is still running on the watch, and wear it snug, a finger above the wrist bone.':'Wet the strap contacts and tighten the strap.';
+const hrFix=()=>HR.src==='watch'?'Check HR Broadcast still shows your heart rate on the watch, and wear it snug, a finger above the wrist bone.':'Wet the strap contacts and tighten the strap.';
 /* one value handler and one disconnect listener per strap, so reconnects never double-count beats or start parallel retries */
 const hrOnVal=e=>{const v=e.target.value,f=v.getUint8(0);onHR(f&1?v.getUint16(1,true):v.getUint8(1))};
 /* only the sensor in use counts: when we switch from the watch to the strap, the watch's disconnect must not start a reconnect */
 function hrWatch(dev){if(dev&&!dev._hrw){dev._hrw=1;dev.addEventListener('gattserverdisconnected',()=>{if(dev===hrDev)hrLost()})}}
 async function hrAttach(dev){const old=hrDev&&hrDev!==dev&&hrDev.gatt&&hrDev.gatt.connected?hrDev:null;hrDev=dev;hrWatch(dev);clearTimeout(hrRetryT);
  let srv,ch;try{srv=await dev.gatt.connect();const svc=await srv.getPrimaryService('heart_rate');ch=await svc.getCharacteristic('heart_rate_measurement')}
- catch(e){if(old){hrDev=old;try{dev.gatt.disconnect()}catch(x){}}if(e&&e.name==='NotFoundError'&&srv)e.message='That device sends no heart rate. On the watch, open Heart for Bluetooth and tap Start first';throw e}
+ catch(e){if(old){hrDev=old;try{dev.gatt.disconnect()}catch(x){}}if(e&&e.name==='NotFoundError'&&srv)e.message='That device sends no heart rate. On the watch, open HR Broadcast and tap Start first';throw e}
  if(hrCh)try{hrCh.removeEventListener('characteristicvaluechanged',hrOnVal)}catch(e){}
  hrCh=ch;ch.addEventListener('characteristicvaluechanged',hrOnVal);await ch.startNotifications();
  if(old)try{old.gatt.disconnect()}catch(e){}
@@ -624,7 +624,7 @@ function hrDrop(kind){if(hrAl.on){if(kind==='lost'&&hrAl.kind!=='lost'){hrAl.kin
 function hrBack(){if(!hrAl.on)return;hrAl.on=0;$('#hrAlert').hidden=true;buzz(120);beep(880,.08,2);hrNotify('','',1);toast('♥ Heart rate is back. Recording continues.')}
 function hrBanner(){const b=$('#hrAlert');b.hidden=false;const lost=hrAl.kind==='lost';
  $('#hrAlT').textContent=lost?(HR.src==='watch'?'Watch disconnected':'Strap disconnected'):'No heart-rate signal';
- $('#hrAlS').textContent=lost?'Reconnecting by itself. Keep this app open and the phone close to you.'+(HR.src==='watch'?' Check Heart for Bluetooth is still running on the watch.':''):'The '+hrWord()+' is connected but sends nothing. '+hrFix()}
+ $('#hrAlS').textContent=lost?'Reconnecting by itself. Keep this app open and the phone close to you.'+(HR.src==='watch'?' Check HR Broadcast is still running on the watch.':''):'The '+hrWord()+' is connected but sends nothing. '+hrFix()}
 $('#hrAlX').addEventListener('click',()=>{$('#hrAlert').hidden=true});
 $('#hrAlR').addEventListener('click',()=>{if(HR.on&&hrDev){try{hrDev.gatt.disconnect()}catch(e){}}else{hrTry=0;connectHR()}});
 /* watchdog: catches silent dropouts (connected but no data) and forces a fresh connection; repeats the alert while it lasts */
@@ -643,10 +643,10 @@ async function connectHR(all){
  let picked=null;try{const dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:['heart_rate','battery_service']}:{filters:[{services:['heart_rate']},{namePrefix:'TICKR'},{namePrefix:'Wahoo'},{namePrefix:'Galaxy'}],optionalServices:['heart_rate','battery_service']});
   picked=dev;$('#zoneLbl').textContent='connecting…';await hrAttach(dev)
  }catch(e){const n=e&&e.name;if(HR.on)return;$('#hrBtn').textContent='Connect HR';
-  /* a device was picked but it has no heart-rate service: usually the watch's own phone connection instead of Heart for Bluetooth */
-  if(picked&&n==='NotFoundError'){hrHelp(`"${picked.name||'That device'}" sends no heart rate. That's probably the watch's normal phone connection. Start Heart for Bluetooth on the watch, wait for your heart rate on its screen, tap Find my watch again and pick the other, usually unnamed, device.`);return}
-  if(picked){hrHelp(`Could not connect to "${picked.name||'that device'}": ${e&&e.message||n}. Watch: keep Heart for Bluetooth open on screen and try again.`);return}
-  hrHelp(n==='NotFoundError'?'Nothing chosen or Bluetooth is off. Strap: wet the contacts and put it on. Watch: open Heart for Bluetooth and tap Start. Then try again. (Browser said: '+(e&&e.message||n)+')':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
+  /* a device was picked but it has no heart-rate service: usually the watch's own phone connection instead of HR Broadcast */
+  if(picked&&n==='NotFoundError'){hrHelp(`"${picked.name||'That device'}" sends no heart rate. That's probably the watch's normal phone connection. Start HR Broadcast on the watch, wait for your heart rate on its screen, tap Find my watch again and pick the other, usually unnamed, device.`);return}
+  if(picked){hrHelp(`Could not connect to "${picked.name||'that device'}": ${e&&e.message||n}. Watch: keep HR Broadcast open on screen and try again.`);return}
+  hrHelp(n==='NotFoundError'?'Nothing chosen or Bluetooth is off. Strap: wet the contacts and put it on. Watch: open HR Broadcast and tap Start. Then try again. (Browser said: '+(e&&e.message||n)+')':n==='SecurityError'||n==='NotAllowedError'?'Bluetooth was refused here ('+(e.message||n)+'). See the Guide for other ways.':'Could not connect: '+(e&&e.message||n)+'. Take the strap off and on again, then retry.')}}
 async function hrAuto(){try{if(hrSupport()||!navigator.bluetooth.getDevices)return;const ds=await navigator.bluetooth.getDevices();const last=LS('trk-hrdev'),d=ds.find(isStrap)||ds.find(x=>last&&x.id===last)||ds[0];if(!d)return;$('#zoneLbl').textContent='reconnecting…';await hrAttach(d)}catch(e){if(!HR.on)$('#zoneLbl').textContent='not connected'}}
 $('#hrBtn').addEventListener('click',()=>connectHR());
 document.addEventListener('click',e=>{if(e.target.closest('[data-hrall]'))connectHR(true)});
@@ -813,7 +813,7 @@ function lenSeg(l){const lg=l.variant==='long';return `<div class="seg" style="g
 function cardioText(l){const m=l.mode||'erg',M=MODES[m],ph=P().phase||0;if(l.tpl==='LONG')return `${P().cardio[m]||M.def} min steady in Zone 2. ${M.detail[0].toUpperCase()+M.detail.slice(1)}.`;return M.tempo[ph]}
 function seg(name,val,opts){return `<div class="seg">${opts.map((o,i)=>`<button type="button" data-ready="${name}" data-v="${i+1}" aria-pressed="${val===i+1}">${o}</button>`).join('')}</div>`}
 function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
- if(sl.k==='ready'){let h=`<div class="kick">${esc(fmtD(l.date))}</div><h2>${esc(T.name)}</h2>${HR.on?'':`<div class="note hrnag"><b>♥ Heart rate not connected.</b> Wet the contacts and put the strap on (forgot it? start Heart for Bluetooth on your watch), then connect so this workout's heart rate and zones get logged.<div style="margin-top:8px"><button type="button" class="btn-hr sm" data-hrconnect="1">Connect HR</button> <button type="button" class="ghost sm" data-hrall="1">Find my watch</button></div></div>`}`;
+ if(sl.k==='ready'){let h=`<div class="kick">${esc(fmtD(l.date))}</div><h2>${esc(T.name)}</h2>${HR.on?'':`<div class="note hrnag"><b>♥ Heart rate not connected.</b> Wet the contacts and put the strap on (forgot it? start HR Broadcast on your watch), then connect so this workout's heart rate and zones get logged.<div style="margin-top:8px"><button type="button" class="btn-hr sm" data-hrconnect="1">Connect HR</button> <button type="button" class="ghost sm" data-hrall="1">Find my watch</button></div></div>`}`;
   if(!isGym(l.tpl))h+=`<p class="muted" style="margin-top:12px">Choose today's cardio</p><div class="chips">${Object.keys(MODES).map(m=>`<button type="button" class="chip" data-mode="${m}" aria-pressed="${(l.mode||'erg')===m}">${MODES[m].n}</button>`).join('')}</div><div class="card"><b>${esc(cardioText(l))}</b></div>`;
   h+=`<div class="sec"><h2 style="font-size:20px">How do you feel?</h2>
   <p class="muted">Sleep last night</p>${seg('sleep',l.ready.sleep,['Poor','OK','Good'])}
@@ -1047,11 +1047,10 @@ function vGuide(){const z=zones();
  <p><b>On the erg:</b> a Concept2 PM5 pairs with the TICKR directly and shows HR next to your split.</p>
  <p><b>Backup:</b> record in the Wahoo app, then type average and max HR on the wrap-up screen.</p></div>
  <div class="sec" id="watchhelp"><h2>Forgot the strap? Use your Galaxy Watch 4</h2>
- <p class="muted">The watch doesn't share heart rate over Bluetooth by itself. The free app <b>Heart for Bluetooth</b> makes it act like a chest strap, so this app connects to it the same way. The Wahoo strap stays more accurate for intervals, so use the watch as the backup.</p>
- <p><b>Once, on the watch:</b></p><ol class="tight"><li>Open the Play Store on the watch, search <b>Heart for Bluetooth</b> and install it (free, Galaxy Watch 4 is supported).</li><li>Open it and allow the sensor and Bluetooth permissions.</li></ol>
- <p><b>Each workout:</b></p><ol class="tight"><li>On the watch, open Heart for Bluetooth and tap <b>Start</b>.</li><li>In this app tap <b>Connect HR</b> and pick the watch. Not in the list? Tap <b>Find my watch</b> below: it shows every Bluetooth device nearby. Pick the newest unknown one or the one named after the watch or Heart for Bluetooth.<div style="margin-top:8px"><button type="button" class="btn-hr sm" data-hrall="1">Find my watch</button></div></li><li>The watch picks a new Bluetooth address each time Heart for Bluetooth starts, so you pick it again each workout. Pressing Pause in the app instead of closing it keeps the same address.</li><li>In Heart for Bluetooth's Configuration, turn on <b>Always on</b> and keep the app on the watch screen. On the Watch 4 it stops sending when it goes to the background.</li><li>Wear the watch snug, a finger above the wrist bone. Loose watches read low or jumpy during lifts.</li><li>After the workout, tap Stop in Heart for Bluetooth: broadcasting uses a lot of watch battery.</li></ol>
- <p><b>Strap comes first:</b> when the Wahoo strap is on and you're using the watch, the app switches to the strap by itself within about 20 seconds (or tap <b>Strap</b> in the green bar). The watch can't be used through its normal connection to your phone: that link only talks to Samsung's own apps, so Heart for Bluetooth is needed.</p>
- <p class="muted">Doesn't show up? Close other apps that use the watch's heart rate (Samsung Health workout), turn the phone's Bluetooth off and on, and check the app's own troubleshooting page. Sessions recorded with the watch are marked so your coach knows the numbers came from the wrist.</p></div>
+ <p class="muted">The watch doesn't share heart rate over Bluetooth by itself. Our own small watch app, <b>HR Broadcast</b>, makes it act like a chest strap, so this app connects to it the same way. The Wahoo strap stays more accurate for intervals, so use the watch as the backup.</p>
+ <p><b>Once:</b> install HR Broadcast on the watch (steps are in your Claude project, or <a href="https://github.com/Martijn1212/training-app/releases/tag/watch-latest" target="_blank" rel="noopener">download page</a>). Open it, tap <b>Start</b> and allow sensors and nearby devices.</p>
+ <p><b>Each workout:</b></p><ol class="tight"><li>On the watch, open HR Broadcast and tap <b>Start</b>. Wait until it shows your heart rate.</li><li>In this app tap <b>Connect HR</b> and pick the watch ("Galaxy Watch4 …"). If it isn't in the list, tap <b>Find my watch</b>: it shows every Bluetooth device nearby. Pick the Galaxy Watch4 entry that is <i>not</i> marked with the Bluetooth symbol (that one is the normal phone connection).<div style="margin-top:8px"><button type="button" class="btn-hr sm" data-hrall="1">Find my watch</button></div></li><li>It keeps sending with the screen off. Wear the watch snug, a finger above the wrist bone. Loose watches read low or jumpy during lifts.</li><li>After the workout, open HR Broadcast and tap <b>Stop</b> to save battery.</li></ol>
+ <p><b>Strap comes first:</b> when the Wahoo strap is on and you're using the watch, the app switches to the strap by itself within about 20 seconds (or tap <b>Strap</b> in the green bar). The watch's normal connection to your phone only talks to Samsung's own apps, so HR Broadcast is needed.</p></div>
  <div class="sec"><h2>Using it like an app</h2><ul class="tight"><li>Your open workout, the step you're on, ticked sets, heart-rate data and a running timer are saved on every tap. Leave for a video or a message and you come back to the same spot, even if the page reloads.</li><li>Timers run on the clock, so they stay right in the background. They beep and buzz when the app is on screen.</li><li>The screen stays on during a workout where the browser allows it.</li><li>Home screen: in Chrome tap ⋮ → Add to Home screen (or Install app). It then opens full screen like a normal app and works offline; it syncs when you're back online.</li></ul></div>
  <div class="sec"><h2>Looking after the elbow</h2><ul class="tight">
  <li>All pressing uses palms-facing grips, elbows about 45°, 10–15 reps, never to failure.</li>
