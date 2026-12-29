@@ -99,8 +99,8 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 svg text{paint-order:stroke;stroke:var(--card);stroke-width:4px;font-size:13px;fill:var(--mute)}
 p{margin:.4em 0}
 ul.tight{margin:.3em 0;padding-left:1.2em}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,1fr);z-index:5}
-nav button{background:transparent;border-radius:0;font-size:13px;padding:10px 4px;min-height:58px;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(6,1fr);z-index:5}
+nav button{background:transparent;border-radius:0;font-size:13px;padding:10px 2px;min-height:58px;color:var(--mute)}
 nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--green2)}
 /* workout mode */
 #wo{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
@@ -146,6 +146,10 @@ nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--gr
 .ovl li.cur{background:var(--card);border-radius:10px;padding-left:8px;padding-right:8px}
 .ovb .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;flex:0 0 auto}
 .ovb .ck.on{background:var(--lime);border-color:var(--lime);color:var(--limeInk)}
+/* extras: the timer floats above the open exercise */
+#sheet:has(.xpan)~.timer{z-index:36;bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+#sheet .pan.xpan{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.xdose{font:700 20px/1.25 "Inter Tight";color:var(--green2);margin-top:12px}
 .hst{border-bottom:1px solid var(--line);padding:10px 0}.hst:last-child{border-bottom:0}
 .hst .sets2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .hst .sets2 span{background:var(--card);border-radius:8px;padding:4px 8px;font-size:14px;font-variant-numeric:tabular-nums}
@@ -202,6 +206,7 @@ details summary{cursor:pointer;color:var(--green2);font-size:14px;margin-top:6px
 <nav aria-label="Sections">
   <button type="button" data-tab="today" aria-current="page">Today</button>
   <button type="button" data-tab="phase">Phase</button>
+  <button type="button" data-tab="extras">Extras</button>
   <button type="button" data-tab="progress">Progress</button>
   <button type="button" data-tab="food">Food</button>
   <button type="button" data-tab="guide">Guide</button>
@@ -863,7 +868,7 @@ function vSlide(l,sl){const c=ctx(l),T=TPL[l.tpl];
   ${l.status==='done'?`<div class="card"><b>What changed</b><ul class="tight">${(l.changes||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}`}
  return ''}
 let wl=null;
-async function wake(){try{if(!W||wl||!navigator.wakeLock||document.hidden)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){wl=null}}
+async function wake(){try{if(!(W||SH&&SH.k==='x')||wl||!navigator.wakeLock||document.hidden)return;wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){wl=null}}
 function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
 function renderWO(){const wo=$('#wo');saveSess();if(!W){wo.hidden=true;document.body.style.overflow='';unwake();return}
  const l=S.logs[W.id];if(!l){W=null;renderWO();return}const ss=slides(l);W.i=Math.max(0,Math.min(W.i,ss.length-1));const sl=ss[W.i],last=W.i===ss.length-1;
@@ -1062,7 +1067,7 @@ function vGuide(){const z=zones();
 /* ================= NOTES, HR CHART, PHASE ================= */
 /* ===== muscle map ===== */
 const MUSK={chest:['chest'],'upper chest':['chest'],'front shoulders':['deltf'],'side shoulders':['deltf','deltb'],shoulders:['deltf','deltb'],'rear shoulders':['deltb'],'rotator cuff':['deltb'],triceps:['tri'],biceps:['bi'],forearms:['fore'],grip:['fore'],core:['abs','obl'],quads:['quad'],adductors:['add'],calves:['calf'],glutes:['glute'],hamstrings:['ham'],'lower back':['lowb'],lats:['lats'],'upper back':['upb'],'mid back':['upb','lats'],back:['upb','lats','lowb'],legs:['quad','ham','glute','calf']};
-function musOf(ids){const P1=new Set(),P2=new Set();for(const id of ids){const e=EX[id];if(!e||!e.m)continue;const [a,b]=e.m.toLowerCase().split(' · ');
+function musOf(ids){const P1=new Set(),P2=new Set();for(const id of ids){const e=id.m?id:EX[id];if(!e||!e.m)continue;const [a,b]=e.m.toLowerCase().split(' · ');
  (a||'').split(',').forEach(k=>(MUSK[k.trim()]||[]).forEach(r=>P1.add(r)));(b||'').split(',').forEach(k=>(MUSK[k.trim()]||[]).forEach(r=>P2.add(r)))}
  P1.forEach(r=>P2.delete(r));return [P1,P2]}
 function muscleMap(ids){const [P1,P2]=musOf(ids);if(!P1.size&&!P2.size)return '';
@@ -1083,7 +1088,7 @@ function muscleMap(ids){const [P1,P2]=musOf(ids);if(!P1.size&&!P2.size)return ''
 /* ===== overview + exercise history sheet ===== */
 let SH=null;const sheet=$('#sheet');
 function openSheet(o){if(o.k==='hist'&&SH&&SH.k==='ov')o.back=SH;SH=o;drawSheet();sheet.scrollTop=0}
-function closeSheet(){SH=null;sheet.hidden=true;sheet.innerHTML=''}
+function closeSheet(){if(SH&&SH.k==='x'&&!W)unwake();SH=null;sheet.hidden=true;sheet.innerHTML=''}
 function shLog(){return SH.vl||S.logs[SH.lid]}
 function setsTxt(a,e){return (a||[]).filter(s=>s&&(+s.kg>0||+s.r>0)).map(s=>`${s.kg!==undefined&&s.kg!==''?esc(s.kg)+' kg':'–'} × ${esc(s.r||'?')}${e&&e.t==='carry'?' m':''}`)}
 function vOverview(l){const c=ctx(l),ss=slides(l),cur=SH.live&&W&&W.id===l.id?W.i:-1,live=!!(SH.live&&W&&W.id===l.id);
@@ -1119,10 +1124,12 @@ function vHist(id){const e=EX[id],cur=SH.lid?S.logs[SH.lid]:null,hs=exHist(id,cu
  if(hs.length>show.length)h+=`<p class="muted">${hs.length-show.length} older session${hs.length-show.length>1?'s':''} not shown.</p>`;
  return h}
 function drawSheet(){if(!SH){closeSheet();return}const l=SH.k==='ov'?shLog():null;if(SH.k==='ov'&&!l){closeSheet();return}
- sheet.innerHTML=`<div class="pan">${SH.k==='ov'?vOverview(l):vHist(SH.id)}</div>`;sheet.hidden=false}
+ sheet.innerHTML=`<div class="pan${SH.k==='x'?' xpan':''}">${SH.k==='ov'?vOverview(l):SH.k==='x'?vExtra(SH.id):vHist(SH.id)}</div>`;sheet.hidden=false}
 sheet.addEventListener('click',e=>{if(e.target===sheet){closeSheet();return}const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
  if('shx' in ds)closeSheet();
  else if('back' in ds){SH=SH.back;drawSheet()}
+ else if(ds.xt){const x=XT.find(x=>x.k===ds.xt);startPlan([{l:'Get ready',s:5},...(x.sides?[{l:'Left side',s:x.s},{l:'Switch sides',s:5},{l:'Right side',s:x.s}]:[{l:'Hold',s:x.s}])],x.n);wake()}
+ else if(ds.xd){xAdd(ds.xd,+ds.n);const y=sheet.firstChild.scrollTop;drawSheet();sheet.firstChild.scrollTop=y;render()}
  else if(ds.hist)openSheet({k:'hist',id:ds.hist,lid:SH.lid});
  else if(ds.jump!==undefined&&W){W.i=+ds.jump;closeSheet();renderWO();wo.scrollTop=0}});
 function exHistList(){const ids=Object.keys(EX).filter(id=>exHist(id).length);if(!ids.length)return '';
@@ -1159,13 +1166,50 @@ function vPhase(){const p=P(),ph=p.phase||0,g=doneGym(),at=p.phaseAt||{},need=[1
  ${lifts.length?`<div class="card scroll"><table><thead><tr><th>Lift</th><th>Start of phase</th><th>Best now</th></tr></thead><tbody>${lifts.map(x=>`<tr><td>${esc(EX[x.id].n)}</td><td class="n">${Math.round(x.a)} kg</td><td class="n">${Math.round(x.b)} kg${x.b>x.a?` <span class="ok">+${Math.round(x.b-x.a)}</span>`:''}</td></tr>`).join('')}</tbody></table><p class="muted">Estimated 1-rep max from your best set.</p></div>`:''}</div>
  <div class="sec"><h2>What this phase means</h2><div class="card"><ul class="tight">${PHD[ph].what.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>${ph<2?`<p class="muted">Next, ${esc(PHD[ph+1].n.toLowerCase())}: ${esc(PHD[ph+1].what.slice(0,2).join(', ').toLowerCase())}.</p>`:''}</div>`}
 
+/* ===== extras: single exercises for home or on the go, separate from the plan =====
+   s = seconds to hold (gives a timer), sides = once per side, img = [folder, frames that really show this exercise] */
+const XG=[['st','Standing, anywhere','No equipment, no floor. Fine in normal clothes.'],['fl','At home, on the floor','A mat or carpet is enough.'],['ds','While studying','To break up a long time sitting.'],['br','With a bar, wall or bench','Playground, park or a sturdy table.']];
+const XT=[
+ {k:'hurk',g:'st',n:'Deep squat hold',m:'Quads, adductors · glutes, calves',d:'2–3 × 30–60 s',s:45,q:'deep squat hold flat feet mobility',how:['Feet a bit wider than your hips, toes turned out slightly.','Sink all the way down with your heels on the floor. Elbows inside your knees, chest up.','Relax and breathe slowly. Heels coming up? Hold on to a door frame or put a book under them.'],note:'Good for ankles and hips, and for getting deeper in your gym squats.'},
+ {k:'slowsq',g:'st',n:'Slow bodyweight squat',m:'Quads, glutes · hamstrings',d:'2–3 × 12–15 reps',img:['Bodyweight_Squat',[0,1]],q:'bodyweight squat form',how:['Take 3 seconds to go down.','Pause 1 second at the bottom, heels down.','Stand up in 1 second.']},
+ {k:'split',g:'st',n:'Split squat',m:'Quads, glutes · hamstrings',d:'2–3 × 8–12 reps per side',img:['Split_Squats',[0,1]],q:'bodyweight split squat form',how:['Take a big step forward and keep your feet there.','Lower straight down until your back knee is just above the floor.','Push up through your front heel.']},
+ {k:'calf1',g:'st',n:'Single-leg calf raise',m:'Calves',d:'2–3 × 12–15 reps per side',q:'single leg calf raise bodyweight',how:['Stand on one foot, a hand on the wall for balance.','Go up as high as you can and hold for 1 second.','Lower slowly. On a stair, let your heel drop below the step.']},
+ {k:'bal',g:'st',n:'Single-leg balance',m:'Calves · glutes, core',d:'2 × 30–45 s per side',s:30,sides:1,q:'single leg balance exercise',how:['Stand on one leg, knee slightly bent, foot flat.','Keep your hips level and look at one fixed point.','Too easy? Close your eyes, or do it while brushing your teeth.']},
+ {k:'gb1',g:'fl',n:'Single-leg glute bridge',m:'Glutes · hamstrings, core',d:'2–3 × 10–12 reps per side',img:['Single_Leg_Glute_Bridge',[0,1]],q:'single leg glute bridge',how:['Lie on your back, one foot flat, the other leg up.','Push through your heel and lift your hips until your body is straight.','Squeeze for 1 second, then lower slowly.']},
+ {k:'plank',g:'fl',n:'Plank',m:'Core · glutes, shoulders',d:'2–3 × 30–60 s',s:45,img:['Plank',[1]],q:'plank form',how:['Elbows under your shoulders, body in one straight line.','Squeeze your glutes and pull your ribs down.','Stop when your lower back starts to sag.']},
+ {k:'side',g:'fl',n:'Side plank',m:'Core · glutes',d:'2 × 30–45 s per side',s:30,sides:1,img:['Side_Bridge',[1]],q:'side plank form',how:['Elbow under your shoulder, feet on top of each other.','Lift your hips until your body is one straight line.','Too hard? Bend your knees and rest on the lower one.']},
+ {k:'bug',g:'fl',n:'Dead bug',m:'Core',d:'2–3 × 8 reps per side',img:['Dead_Bug',[0,1]],q:'dead bug exercise form',how:['On your back, arms up, knees bent above your hips.','Lower the opposite arm and leg while breathing out.','Keep your lower back pressed into the floor.']},
+ {k:'super',g:'fl',n:'Superman',m:'Lower back, glutes · upper back',d:'2–3 × 10 reps, hold 2 s',img:['Superman',[0,1]],q:'superman exercise form',how:['Lie on your stomach, arms stretched out in front.','Lift your arms, chest and legs a little at the same time.','Look at the floor, hold for 2 seconds, lower gently.']},
+ {k:'fig4',g:'fl',n:'Figure-4 stretch',m:'Glutes',d:'1–2 × 45 s per side',s:45,sides:1,img:['Ankle_On_The_Knee',[0,1]],q:'figure 4 stretch lying',how:['On your back, one ankle on the other knee.','Pull the lower leg towards you until you feel your glute stretch.','Keep your head and shoulders relaxed on the floor.']},
+ {k:'lunge',g:'ds',n:'Standing hip flexor stretch',m:'Quads',d:'1–2 × 45 s per side',s:45,sides:1,img:['Standing_Hip_Flexors',[1]],q:'standing hip flexor stretch',how:['Take a long step forward, back heel off the floor.','Tuck your hips under and squeeze the glute of your back leg.','Sink a little until you feel the front of that hip.']},
+ {k:'reach',g:'ds',n:'Overhead reach',m:'Lats · core',d:'2 × 20 s',s:20,img:['Upward_Stretch',[1]],q:'standing overhead reach stretch',how:['Stand tall and link your hands above your head.','Reach up as far as you can without arching your back.','Take slow breaths into your ribs.']},
+ {k:'lean',g:'ds',n:'Side bend',m:'Lats · core',d:'1–2 × 30 s per side',s:30,sides:1,img:['Standing_Lateral_Stretch',[1]],q:'standing side bend stretch',how:['Feet hip-width, one arm over your head.','Lean slowly to the other side, without twisting.','Breathe into the side that is stretching.']},
+ {k:'wall',g:'br',n:'Wall sit',m:'Quads · glutes',d:'2–3 × 30–60 s',s:45,q:'wall sit form',how:['Back flat against the wall, feet a step in front of it.','Slide down until your knees are at about 90°.','Weight on your heels, hands off your legs.']},
+ {k:'hang',g:'br',n:'Dead hang',m:'Forearms, lats · shoulders',d:'2–3 × 20–40 s',s:30,img:['Scapular_Pull-Up',[0]],q:'dead hang form',how:['Hang from a bar that can hold you, hands shoulder-width.','Arms straight, shoulders pulled slightly down.','Step down instead of letting go. Stop if your elbow or shoulder hurts.']},
+ {k:'ipu',g:'br',n:'Incline push-up',m:'Chest · triceps, front shoulders',d:'2 × 12–15 easy reps',img:['Incline_Push-Up',[0,1]],q:'incline push up form',elbow:1,how:['Hands on a bench, sturdy table or wall. Higher is easier.','Elbows at about 45° from your body, body straight.','Lower slowly and push up smoothly, well before it gets hard.'],note:'Keep this light for your elbow. If it hurts, use a wall or leave it out.'},
+ {k:'calfs',g:'br',n:'Calf stretch',m:'Calves',d:'1–2 × 45 s per side',s:45,sides:1,img:['Calf_Stretch_Hands_Against_Wall',[0]],q:'calf stretch wall',how:['Hands on the wall, one leg back with the knee straight.','Press your back heel into the floor and lean forward.','Bend the back knee for the last 15 seconds.']}
+];
+const xDay=()=>((P().extra||{})[today()])||{};
+function xAdd(k,n){const p=P(),t=today(),old=addDays(t,-90),e={};for(const[d,v]of Object.entries(p.extra||{}))if(d>=old)e[d]=v;const o=Object.assign({},e[t]),v=Math.max(0,(o[k]||0)+n);if(v)o[k]=v;else delete o[k];if(Object.keys(o).length)e[t]=o;else delete e[t];p.extra=e;mark('profile')}
+function vExtras(){const dn=xDay(),el=P().pain&&P().pain.left>0&&P().pain.area==='elbow';
+ return `<p class="muted" style="margin:0">Single exercises for whenever you have a minute. They're extra: your plan doesn't change if you do them or not.</p>`+XG.map(([g,n,sub])=>`<div class="sec"><h2>${n}</h2><p class="muted">${sub}</p><div class="card"><ul class="list">${XT.filter(x=>x.g===g&&!(el&&x.elbow)).map(x=>`<li><button type="button" class="ovb" data-xo="${x.k}"><span class="t">${esc(x.n)}<small>${esc(x.d)}</small></span>${dn[x.k]?`<span class="tag done">✓ ${dn[x.k]}× today</span>`:'<span class="muted" aria-hidden="true">›</span>'}</button></li>`).join('')}</ul></div></div>`).join('')}
+function vExtra(k){const x=XT.find(x=>x.k===k),n=xDay()[k]||0,f=x.img;
+ return `<div class="shh"><h2>${esc(x.n)}</h2><button type="button" class="ghost sm" data-shx>Close</button></div>
+ ${f?`<div class="pics" style="margin-top:4px" role="img" aria-label="${esc(x.n)}">${f[1].map(i=>`<img src="img/${f[0]}/${i}.jpg" alt="">`).join('')}${f[1].length>1?'<span>Start ↔ end</span>':''}</div>`:''}
+ <div class="xdose">${esc(x.d)}</div>
+ <ol class="tight" style="margin:.5em 0;padding-left:1.3em">${x.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>
+ ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
+ <div class="row" style="margin-top:14px">${x.s?`<button type="button" class="pri" data-xt="${k}">Start ${x.s} s${x.sides?' per side':''}</button>`:''}<button type="button" class="${x.s?'ghost':'pri'}" data-xd="${k}" data-n="1">${n?`✓ Done ${n}× today · add one`:'Mark a set done'}</button>${n?`<button type="button" class="ghost" data-xd="${k}" data-n="-1" style="flex:0 0 auto">Undo</button>`:''}</div>
+ <a class="vid" href="${yt(x.q)}" target="_blank" rel="noopener">Watch a video</a>
+ ${muscleMap([x])}`}
+
 /* ================= RENDER + EVENTS ================= */
 function render(){
  const p=P(),g=doneGym();
- $('#hTitle').textContent={today:'Today',phase:'Phase',progress:'Progress',food:'Food',guide:'Guide'}[ui.tab];
+ $('#hTitle').textContent={today:'Today',phase:'Phase',extras:'Extras',progress:'Progress',food:'Food',guide:'Guide'}[ui.tab];
  $('#hSub').textContent=today()<p.start?`Starts ${fmtD(p.start)}`:`${PH[p.phase||0]} · training week ${Math.floor(g/4)+1}`;
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===ui.tab?'page':'false'));
- $('#view').innerHTML=ui.tab==='today'?vToday():ui.tab==='phase'?vPhase():ui.tab==='progress'?vProgress():ui.tab==='food'?vFood():vGuide();
+ $('#view').innerHTML=ui.tab==='today'?vToday():ui.tab==='phase'?vPhase():ui.tab==='extras'?vExtras():ui.tab==='progress'?vProgress():ui.tab==='food'?vFood():vGuide();
  if(ui.tab==='progress')drawW();drawHR();saveSess()}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;ui.tab=b.dataset.tab;ui.skip=null;render();scrollTo(0,0)});
 const view=$('#view');
@@ -1174,6 +1218,7 @@ view.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
  else if(ds.preview){W={id:'__preview',i:0};S.logs.__preview={id:'__preview',date:p.start,tpl:ds.preview,status:'preview',variant:'normal',sets:{},meta:{},chk:{},hr:{},ready:{}};renderWO()}
  else if(ds.ov){const ex=S.logs[`${ds.date}_${ds.ov}`];openSheet(ex?{k:'ov',lid:ex.id,live:0}:{k:'ov',vl:{id:'__ov',date:ds.date,tpl:ds.ov,status:'plan',variant:'normal',sets:{},meta:{},chk:{},hr:{},ready:{},mode:p.mode}})}
  else if(ds.hist){openSheet({k:'hist',id:ds.hist})}
+ else if(ds.xo){openSheet({k:'x',id:ds.xo})}
  else if(ds.skip){ui.skip={tpl:ds.skip,date:ds.date};render()}
  else if(ds.reason){ui.skip.reason=ds.reason;render()}
  else if(ds.area){ui.skip.area=ds.area;render()}
@@ -1205,13 +1250,13 @@ const _finish=finish;finish=function(l){if(l.id==='__preview'){l.status='done';l
 /* ================= BOOT ================= */
 try{const raw=localStorage.getItem('trk-v2');if(raw){const o=JSON.parse(raw);if(o&&o.profile){S.profile=Object.assign(JSON.parse(JSON.stringify(DEF_PROFILE)),o.profile);S.logs=o.logs||{};S.meals=o.meals||{};S.del=o.del||{}}}const cc=LS('trk-coach');if(cc){S.coach=cc.coach||null;S.recipes=cc.recipes||{}}}catch(e){}
 if(S.profile.start<'2026-12-07'&&!logsArr().some(l=>l.status==='done'))S.profile.start='2026-12-07';
-{const ss=LS('trk-sess');if(ss){if(['today','phase','progress','food','guide'].includes(ss.tab))ui.tab=ss.tab;if(ss.W&&ss.W.id&&Date.now()-(+ss.at||0)<12*3600e3){const w={id:ss.W.id,i:+ss.W.i||0};if(S.logs[w.id])W=w;else pendW=w}}
+{const ss=LS('trk-sess');if(ss){if(['today','phase','extras','progress','food','guide'].includes(ss.tab))ui.tab=ss.tab;if(ss.W&&ss.W.id&&Date.now()-(+ss.at||0)<12*3600e3){const w={id:ss.W.id,i:+ss.W.i||0};if(S.logs[w.id])W=w;else pendW=w}}
  const hs=LS('trk-hr');if(hs&&hs.wid&&S.logs[hs.wid]&&S.logs[hs.wid].status==='active')Object.assign(HR,{wid:hs.wid,zsec:hs.zsec||[0,0,0,0,0],z0:hs.z0||0,sum:hs.sum||0,n:hs.n||0,max:hs.max||0,tr:hs.tr||[]});drawZbar()}
 render();if(W)renderWO();if(T)runT();hrAuto();setSave();sync().then(loadCoach);
 setInterval(()=>{if(!document.hidden){sync();loadCoach()}},180000);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)goHash(e.data.go)})}
 pushCheck().then(()=>{if(ui.tab==='progress')render()});if(location.hash)goHash(location.hash);window.addEventListener('hashchange',()=>goHash(location.hash));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){lsSave();saveSess();if(dirty.size){clearTimeout(tmr);flush()}}else{if(T)runT();if(W)wake();sync().then(loadCoach);if(!HR.on&&hrDev){hrTry=0;hrAttach(hrDev).catch(hrLost)}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){lsSave();saveSess();if(dirty.size){clearTimeout(tmr);flush()}}else{if(T)runT();wake();sync().then(loadCoach);if(!HR.on&&hrDev){hrTry=0;hrAttach(hrDev).catch(hrLost)}}});
 window.addEventListener('pagehide',()=>{lsSave();saveSess()});
 document.addEventListener('click',e=>{if(e.target.closest('a.vid')){lsSave();saveSess();if(dirty.size){clearTimeout(tmr);flush()}}},true);
 }
